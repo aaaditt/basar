@@ -36,6 +36,7 @@ async function j<T>(res: Response): Promise<T> {
   return res.json();
 }
 
+export const getWeights = () => fetch(`${ROUTE_API}/weights`).then((r) => j<Weights>(r));
 export const getCities = () => fetch(`${ROUTE_API}/cities`).then((r) => j<Record<string, City>>(r));
 
 export const postRoute = (body: { city: string; profile: ProfileId; origin: LatLon; destination: LatLon; context: Context }) =>
@@ -52,11 +53,14 @@ export const postReport = (body: { city: string; lat: number; lon: number; kind:
 // ------------------------------------------------------------------ indoor memory
 export interface VenueNode { id: string; kind: string; label: string; level: number; x: number; y: number; lat: number; lon: number; seen: number; link_outdoor?: boolean }
 export interface VenueEdge { u: string; v: string; kind: "walk" | "elevator" | "stairs" | "escalator" | "ramp"; dist_m: number; seen: number }
-export interface VenueObstacle { id: string; node: string; kind: string; note: string; first_seen: number; last_confirmed: number; confirmations: number }
+export interface VenueObstacle { id: string; node: string; kind: string; note: string; first_seen: number; last_confirmed: number; confirmations: number; ttl_s?: number; cleared_votes?: number }
 export interface VenueSummary { id: string; city: string; name: string; anchor: LatLon; nodes: number; edges: number; traces: number; levels: number[]; active_obstacles: number; has_step_free_vertical: boolean }
 export interface Venue { id: string; city: string; name: string; anchor: LatLon; nodes: Record<string, VenueNode>; edges: VenueEdge[]; obstacles: VenueObstacle[]; traces: number }
 export interface GuideStep { from: string; to: string; kind: string; text: string; warnings: string[]; level: number }
-export interface Guide { found: boolean; reason?: string; path?: string[]; distance_m?: number; steps: GuideStep[]; start_warnings?: string[] }
+export interface Guide {
+  found: boolean; reason?: string; path?: string[]; distance_m?: number; steps: GuideStep[]; start_warnings?: string[];
+  avoided_obstacles?: VenueObstacle[]; /** set client-side: where the directions were computed */ source?: "server" | "device";
+}
 export interface TraceSummary { new_nodes: number; merged_nodes: number; new_edges: number; confirmed_edges: number; obstacles_added: number; obstacles_confirmed: number; drift_corrections_m: number[] }
 
 const post = <T,>(url: string, body: unknown) =>

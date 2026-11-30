@@ -1,0 +1,26 @@
+// Parity: on-device indoor guidance must say exactly what the server says.
+// Fixtures: cd services/route && uv run python -m app.guide_fixtures ../../apps/web/scripts/fixtures/indoor.json
+// Usage:    npx tsx scripts/indoor.test.ts
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { guideOffline } from "../src/lib/indoorGuide";
+import type { Venue } from "../src/lib/api";
+
+const fx = JSON.parse(readFileSync(join(__dirname, "fixtures", "indoor.json"), "utf8"));
+const venues = new Map<string, Venue>(fx.venues.map((v: Venue) => [v.id, v]));
+let fail = 0, found = 0, warned = 0;
+
+for (const c of fx.cases) {
+  const got = guideOffline(venues.get(c.venue)!, fx.weights, c.profile, c.from, c.to, c.now);
+  const exp = c.expected;
+  const same = JSON.stringify(got) === JSON.stringify(exp);
+  if (exp.found) found++;
+  if (exp.steps?.some((s: { warnings: string[] }) => s.warnings.length) || exp.start_warnings?.length) warned++;
+  if (!same && fail++ < 5) {
+    console.log(`FAIL ${c.venue} ${c.profile} ${c.from} -> ${c.to} @${c.now}`);
+    console.log("  py:", JSON.stringify(exp).slice(0, 400));
+    console.log("  ts:", JSON.stringify(got).slice(0, 400));
+  }
+}
+console.log(`${fx.cases.length - fail}/${fx.cases.length} identical (${found} routable, ${warned} with obstacle warnings)`);
+process.exit(fail ? 1 : 0);

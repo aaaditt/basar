@@ -361,7 +361,7 @@ def guide(venue_id: str, profile: ProfileId, to: str = Query(max_length=40),
     if v is None:
         raise HTTPException(404, "No such venue")
     try:
-        return indoor.guide(v, profile, from_node, to)
+        return indoor.guide(indoor.public(v), profile, from_node, to)
     except KeyError as exc:
         raise HTTPException(422, f"Unknown {exc.args[0]} point") from exc
 

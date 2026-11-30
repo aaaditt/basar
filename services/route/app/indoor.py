@@ -298,20 +298,22 @@ def node_tags(n: dict[str, Any]) -> dict[str, Any]:
     return tags
 
 
+def plausible(v: dict[str, Any], e: dict[str, Any]) -> bool:
+    """Reject edges that can't physically exist (defence in depth against crafted traces)."""
+    a, b = v["nodes"][e["u"]], v["nodes"][e["v"]]
+    span = math.hypot(a["x"] - b["x"], a["y"] - b["y"])
+    if e["kind"] != "walk":
+        return span <= MAX_CONNECTOR_SPAN_M
+    return e["dist_m"] >= span * 0.8 - 1.0  # a walked path can't be shorter than the straight line
+
+
 def export_graph(v: dict[str, Any]) -> dict[str, Any]:
     """Venue as tagged nodes/edges + obstacle reports, ready to splice into a city graph."""
     nodes = [{"id": f"in:{v['id']}:{n['id']}", "lat": n["lat"], "lon": n["lon"], "tags": node_tags(n),
               "link": n.get("link_outdoor", False)} for n in v["nodes"].values()]
-    def plausible(e: dict[str, Any]) -> bool:
-        a, b = v["nodes"][e["u"]], v["nodes"][e["v"]]
-        span = math.hypot(a["x"] - b["x"], a["y"] - b["y"])
-        if e["kind"] != "walk":
-            return span <= MAX_CONNECTOR_SPAN_M
-        return e["dist_m"] >= span * 0.8 - 1.0  # a walked path can't be shorter than the straight line
-
     edges = [{"u": f"in:{v['id']}:{e['u']}", "v": f"in:{v['id']}:{e['v']}", "length": e["dist_m"],
               "tags": {**EDGE_TAGS[e["kind"]], "name": v["name"], "pathwise:seen": e["seen"]}}
-             for e in v["edges"] if plausible(e)]
+             for e in v["edges"] if plausible(v, e)]
     reports = [{"node": f"in:{v['id']}:{o['node']}", "kind": OBSTACLE_TO_REPORT.get(o["kind"], "other"),
                 "note": o["note"], "confirmations": o["confirmations"]} for o in active_obstacles(v)]
     return {"nodes": nodes, "edges": edges, "reports": reports}
@@ -332,21 +334,28 @@ def _turn(delta: float) -> str:
     return f"slightly {side}" if abs(d) < 60 else (f"to your {side}" if abs(d) < 135 else f"behind you, on the {side}")
 
 
-def guide(v: dict[str, Any], profile_name: str, from_node: str, to: str, step_m: float = DEFAULT_STEP_M) -> dict[str, Any]:
-    """Spoken, landmark-to-landmark guidance inside a venue."""
+def guide(v: dict[str, Any], profile_name: str, from_node: str, to: str, step_m: float = DEFAULT_STEP_M,
+          now: float | None = None) -> dict[str, Any]:
+    """Spoken, landmark-to-landmark guidance inside a venue.
+
+    Mirrored on-device by apps/web/src/lib/indoorGuide.ts (parity: scripts/indoor.test.ts).
+    """
     import networkx as nx
 
     from .cost import Profile
 
     prof = Profile(profile_name)
     nodes = v["nodes"]
-    obstacles = active_obstacles(v)
+    now = now or time.time()
+    obstacles = active_obstacles(v, now)
     obs_at: dict[str, list[dict[str, Any]]] = {}
     for o in obstacles:
         obs_at.setdefault(o["node"], []).append(o)
 
     G = nx.Graph()
     for e in v["edges"]:
+        if not plausible(v, e):
+            continue
         tags = EDGE_TAGS[e["kind"]]
         ev = prof.eval_edge(tags, e["dist_m"])
         nv = prof.eval_node(node_tags(nodes[e["v"]]), [{"kind": OBSTACLE_TO_REPORT.get(o["kind"], "other")} for o in obs_at.get(e["v"], [])])
@@ -389,7 +398,7 @@ def guide(v: dict[str, Any], profile_name: str, from_node: str, to: str, step_m:
             text = f"Walk about {n_steps} steps {where} to the {nb['label']}."
         warn = []
         for o in obs_at.get(b, []):
-            mins = int((time.time() - o["last_confirmed"]) // 60)
+            mins = int((now - o["last_confirmed"]) // 60)
             ago = "just now" if mins < 1 else f"{mins} min ago" if mins < 120 else f"{mins // 60} h ago"
             who = "1 visitor" if o["confirmations"] == 1 else f"{o['confirmations']} visitors"
             warn.append(f"Caution: {o['kind'].replace('_', ' ')} reported near the {nb['label']} {ago} by {who}{' — ' + o['note'] if o['note'] else ''}.")

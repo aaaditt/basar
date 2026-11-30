@@ -25,13 +25,14 @@ uv sync
 uv run python -m app.graph_build              # downloads both cities from Overpass (slow: minutes)
 uv run python -m uvicorn app.main:app --port 8000
 uv run python -m app.seed_venues             # demo indoor venues (synthesized traces)
-uv run pytest -q                              # 21 tests
+uv run pytest -q                              # 26 tests
 
 # 2. web app (port 3100)
 cd apps/web
 npm install
 npm run dev                                   # http://localhost:3100
 npm run parity -- <bundle.json>               # TS offline router == Python router
+npm run parity:indoor                         # TS indoor guidance == Python, 564 cases (fixtures from app.guide_fixtures)
 npx tsx --test scripts/itinerary.test.ts scripts/pdr.test.ts   # planner, PDR, voice tests
 ```
 > Windows note: Smart App Control blocks `uvicorn.exe` and pandas DLLs on this machine, which is why
@@ -62,6 +63,10 @@ npx tsx --test scripts/itinerary.test.ts scripts/pdr.test.ts   # planner, PDR, v
 - [x] Pillar 2: crowdsourced indoor memory: PDR capture (sensors or simulator), button/voice/vision landmark marking,
       multi-visitor merging with drift averaging, living obstacles, spoken indoor guidance, venues spliced into outdoor
       routing (a recorded lift makes the stairs-only Business Bay Metro platform wheelchair-routable)
-- [ ] Offline indoor guidance on-device (venues are already in the bundle; guide still server-side)
+- [x] Offline indoor guidance: on-device port of the guide, byte-identical to the server on 564 venue × profile × start ×
+      target cases; venues, weights and cities cached in IndexedDB, so `/indoor` works with the API unreachable
+- [x] Hardening: wormhole-edge rejection, server-decided outdoor links, reporter identities never returned,
+      per-client write limits, TTL-expired obstacles leave the routing graph (contributor identity is still
+      self-asserted: bind it to authenticated devices before trusting votes)
 - [ ] Meta Ray-Ban camera bridge (Android, Wearables Device Access Toolkit)
 - [ ] City accessibility heatmap, trip sharing

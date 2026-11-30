@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   City, Guide, ProfileId, TraceSummary, Venue, VenueSummary,
-  createVenue, getCities, getGuide, getVenue, getVenues, postTrace,
+  createVenue, getCities, getGuide, getVenue, getVenues, getWeights, postTrace,
 } from "@/lib/api";
+import { guideOffline } from "@/lib/indoorGuide";
+import { cacheCities, cacheVenue, cacheWeights, cachedVenues, loadCachedCities, loadWeights, summarize } from "@/lib/venueStore";
 import { TraceRecorder, TraceEvent, startSensors } from "@/lib/pdr";
 import { parseVoiceCommand } from "@/lib/indoorVoice";
 import { speak } from "@/lib/speech";
@@ -46,6 +48,7 @@ export default function IndoorMemory() {
   const [guide, setGuide] = useState<Guide | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState("");
+  const [offline, setOffline] = useState(false);
 
   // recording state
   // Mutable recorder (fed by sensors/handlers) publishes an immutable snapshot for render.
@@ -67,29 +70,52 @@ export default function IndoorMemory() {
   const [summary, setSummary] = useState<TraceSummary | null>(null);
   const [newName, setNewName] = useState("");
 
+  // Every read falls back to the on-device copy, so guidance keeps working with no signal.
   const loadCity = useCallback(async (id: string) => {
     setCityId(id); setVenue(null); setGuide(null);
-    try { setVenues(await getVenues(id)); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    try { setVenues(await getVenues(id)); setOffline(false); }
+    catch {
+      const local = await cachedVenues(id);
+      setVenues(local.map(summarize)); setOffline(true);
+      if (!local.length) setError("No connection, and no venues saved on this device for this city yet.");
+    }
   }, []);
   useEffect(() => {
     getCities()
-      .then((c) => { setCities(c); loadCity("dubai-downtown"); })
-      .catch(() => setError("Routing service unreachable on :8000."));
+      .then((c) => { setCities(c); cacheCities(c); loadCity("dubai-downtown"); })
+      .catch(async () => {
+        const c = await loadCachedCities();
+        if (c) { setCities(c); loadCity("dubai-downtown"); }
+        else setError("Routing service unreachable on :8000, and nothing is saved on this device yet.");
+      });
+    getWeights().then(cacheWeights).catch(() => {});
     fetch("/api/vision").then((res) => res.json()).then((d) => setVisionEnabled(!!d.enabled)).catch(() => {});
   }, [loadCity]);
 
   const openVenue = useCallback(async (id: string) => {
-    const v = await getVenue(id);
+    let v: Venue | undefined;
+    try { v = await getVenue(id); cacheVenue(v); }
+    catch { v = (await cachedVenues(cityId)).find((x) => x.id === id); }
+    if (!v) { setError("This venue isn't saved on this device."); return; }
     setVenue(v); setGuide(null); setSummary(null); setLevel(0);
     const ent = Object.values(v.nodes).find((n) => n.kind === "entrance") ?? Object.values(v.nodes)[0];
     setFrom(ent?.id ?? ""); setRecStart(ent?.id ?? "__new__");
-  }, []);
+  }, [cityId]);
 
   const runGuide = async () => {
     if (!venue || !from) return;
     setError(null);
     try {
-      const g = await getGuide(venue.id, profile, from, to);
+      let g: Guide;
+      try {
+        if (offline) throw new Error("offline");
+        g = { ...(await getGuide(venue.id, profile, from, to)), source: "server" };
+      } catch (e) {
+        // Same algorithm and weights as the server (byte-identical output, see scripts/indoor.test.ts).
+        const w = await loadWeights();
+        if (!w) throw e;
+        g = { ...guideOffline(venue, w, profile, from, to), source: "device" };
+      }
       setGuide(g);
       if (!g.found) { speak(g.reason ?? "No accessible path recorded yet."); return; }
       const lines = [...(g.start_warnings ?? []), ...g.steps.flatMap((s) => [s.text, ...s.warnings])];
@@ -198,7 +224,8 @@ export default function IndoorMemory() {
     <div className="flex min-h-dvh flex-col bg-[#0b0f19] text-slate-100 lg:h-dvh lg:flex-row">
       <aside className="flex w-full flex-col gap-5 overflow-y-auto p-5 lg:w-[480px] lg:shrink-0" aria-label="Indoor memory">
         <header className="flex items-baseline justify-between gap-3">
-          <h1 className="text-2xl font-bold tracking-tight">Pathwise <span className="text-amber-400">Indoors</span></h1>
+          <h1 className="text-2xl font-bold tracking-tight">Pathwise <span className="text-amber-400">Indoors</span>
+            {offline && <span className="ml-2 align-middle text-xs font-bold text-emerald-300">● offline: saved venues</span>}</h1>
           <nav className="flex gap-3 text-sm text-slate-400"><Link href="/" className="hover:underline">Routes</Link><Link href="/plan" className="hover:underline">Planner</Link></nav>
         </header>
 
@@ -271,7 +298,8 @@ export default function IndoorMemory() {
                     {s.warnings.map((w, k) => <p key={k} className="mt-1 font-bold text-red-300">⚠ {w}</p>)}
                   </li>
                 ))}
-                <li className="text-xs text-slate-400">About {guide.distance_m} m · built from {venue.traces} visitor recordings</li>
+                <li className="text-xs text-slate-400">About {guide.distance_m} m · built from {venue.traces} visitor recordings
+                  {guide.source === "device" && <span className="ml-1 rounded bg-emerald-400/15 px-1.5 py-0.5 font-bold text-emerald-300">computed on this device, no signal needed</span>}</li>
               </ol>
             )}
           </section>
