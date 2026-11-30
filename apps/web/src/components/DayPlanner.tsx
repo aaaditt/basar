@@ -53,7 +53,7 @@ export default function DayPlanner() {
     try {
       const res = await fetch("/api/plan", {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ text, cityName: city.name, places: Object.keys(city.demo_points), aliases: city.aliases }),
+        body: JSON.stringify({ cityId, text }),
       });
       const p = (await res.json()) as ParsedPlan & { source: string };
       if (!res.ok || !p.stops?.length) throw new Error("I couldn't find any known places in that. Try naming a destination.");
