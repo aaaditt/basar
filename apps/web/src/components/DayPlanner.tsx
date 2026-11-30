@@ -5,8 +5,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { City, ProfileId, RouteResponse, getCities, postBundle, postRoute } from "@/lib/api";
 import { saveBundle, loadBundle } from "@/lib/bundleStore";
+import { get, set } from "idb-keyval";
+import { cacheCities, loadCachedCities } from "@/lib/venueStore";
 import { OfflineRouter } from "@/lib/offlineRouter";
-import { ItineraryLeg, LegInfo, Nudge, ParsedPlan, buildItinerary, fmt, nudgesFor, planDay } from "@/lib/itinerary";
+import { ItineraryLeg, LegInfo, Nudge, ParsedPlan, buildItinerary, fmt, nudgesFor, parseScheduleFallback, planDay } from "@/lib/itinerary";
 import { speak } from "@/lib/speech";
 import type { MapMarker } from "./RouteMap";
 
@@ -20,6 +22,11 @@ const EXAMPLES: Record<string, string> = {
 function cityNowMin(tz: string) {
   const parts = new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
   return Number(parts.find((p) => p.type === "hour")!.value) * 60 + Number(parts.find((p) => p.type === "minute")!.value);
+}
+
+interface SavedDay {
+  cityId: string; profile: ProfileId; text: string; plan: ParsedPlan & { source: string }; legs: RouteResponse[];
+  itinerary: ItineraryLeg[]; tomorrow: boolean; offlineSaved: string | null;
 }
 
 type SR = { lang: string; interimResults: boolean; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void; onend: () => void; start: () => void; stop: () => void };
@@ -43,7 +50,17 @@ export default function DayPlanner() {
   const recRef = useRef<SR | null>(null);
   const city = cities?.[cityId];
 
-  useEffect(() => { getCities().then(setCities).catch(() => setError("Routing service unreachable on :8000.")); }, []);
+  // The last planned day survives a reload with no signal (airplane mode mid-journey).
+  useEffect(() => {
+    getCities().then((c) => { cacheCities(c); return c; }).catch(() => loadCachedCities()).then(async (c) => {
+      if (!c) { setError("Routing service unreachable on :8000."); return; }
+      setCities(c);
+      const d = await get<SavedDay>("day:last");
+      if (!d || !c[d.cityId]) return;
+      setCityId(d.cityId); setProfile(d.profile); setText(d.text); setPlan(d.plan); setLegs(d.legs);
+      setItinerary(d.itinerary); setTomorrow(d.tomorrow); setOfflineSaved(d.offlineSaved);
+    });
+  }, []);
 
   const startPlace = plan?.start ?? (city ? Object.keys(city.demo_points)[0] : "");
 
@@ -51,12 +68,19 @@ export default function DayPlanner() {
     if (!city) return;
     setBusy("Understanding your day…"); setError(null); setOfflineSaved(null); setFired(new Set()); setLog([]); setClock(null);
     try {
-      const res = await fetch("/api/plan", {
-        method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ cityId, text }),
-      });
-      const p = (await res.json()) as ParsedPlan & { source: string };
-      if (!res.ok || !p.stops?.length) throw new Error("I couldn't find any known places in that. Try naming a destination.");
+      let p: ParsedPlan & { source: string };
+      try {
+        const res = await fetch("/api/plan", {
+          method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ cityId, text }),
+        });
+        p = (await res.json()) as ParsedPlan & { source: string };
+        if (!res.ok) throw new Error(String(res.status));
+      } catch {
+        // No signal: the same rule parser the server falls back to, run on the device.
+        p = { ...parseScheduleFallback(text, Object.keys(city.demo_points), city.aliases ?? {}), source: "rules (offline)" };
+      }
+      if (!p.stops?.length) throw new Error("I couldn't find any known places in that. Try naming a destination.");
       setPlan(p);
 
       const start = p.start ?? Object.keys(city.demo_points)[0];
@@ -84,6 +108,7 @@ export default function DayPlanner() {
       const it = buildItinerary(start, day.startMin, p.stops, infos);
       setItinerary(it);
       setTomorrow(day.tomorrow);
+      set("day:last", { cityId, profile, text, plan: p, legs: routed, itinerary: it, tomorrow: day.tomorrow, offlineSaved: null } satisfies SavedDay);
       const first = it[0];
       speak(`I've planned ${it.length} trips${day.tomorrow ? " for tomorrow" : ""}. First, leave ${first.from} at ${fmt(first.depart_min)} for ${first.to}. Ease score ${first.ease_score}.` +
         (it.some((l) => l.late_by_min > 0) ? " Heads up: one connection is too tight; I've marked it." : ""));
@@ -99,7 +124,10 @@ export default function DayPlanner() {
       const names = [startPlace, ...plan.stops.map((s) => s.place)];
       const b = await postBundle({ city: cityId, profile, stops: names.map((n) => city.demo_points[n]), context: city.default_context });
       await saveBundle(b);
-      setOfflineSaved(`${b.graph.nodes.length.toLocaleString()} intersections · ${b.legs.length} routes · ${b.reports.length} reports · ${Math.round(JSON.stringify(b).length / 1024)} KB`);
+      const saved = `${b.graph.nodes.length.toLocaleString()} intersections · ${b.legs.length} routes · ${b.reports.length} reports · ${Math.round(JSON.stringify(b).length / 1024)} KB`;
+      setOfflineSaved(saved);
+      const d = await get<SavedDay>("day:last");
+      if (d) set("day:last", { ...d, offlineSaved: saved });
       speak("Your whole day is saved for offline use. You can lose signal and I'll keep guiding you.");
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(null); }
   };
