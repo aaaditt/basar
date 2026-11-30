@@ -22,6 +22,7 @@ export default function ServiceWorker() {
         const urls = performance.getEntriesByType("resource").map((r) => r.name).concat(location.pathname);
         reg.active?.postMessage({ type: "precache", urls });
         setReady(true);
+        setTimeout(() => setReady(false), 5000); // announce once, then get out of the way
       }).catch(() => {});
     }
   }, []);

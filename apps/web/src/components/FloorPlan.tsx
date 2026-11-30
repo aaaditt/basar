@@ -14,14 +14,22 @@ export default function FloorPlan({ venue, level, path, live }: { venue: Venue; 
   if (!pts.length) return <p className="p-6 text-sm text-slate-400">No landmarks recorded yet. Be the first to map this venue.</p>;
   const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
   const pad = 8;
-  const minX = Math.min(...xs) - pad, maxX = Math.max(...xs) + pad, minY = Math.min(...ys) - pad, maxY = Math.max(...ys) + pad;
-  const w = Math.max(maxX - minX, 20), h = Math.max(maxY - minY, 20);
+  const lvl = nodes.filter((n) => n.level === level);
+  // A label goes left of its node when another landmark sits just to its right, so names never collide.
+  const leftLabel = new Set(lvl.filter((n) => lvl.some((o) => o !== n && o.x > n.x && o.x - n.x < 16 && Math.abs(o.y - n.y) < 5)).map((n) => n.id));
+  const labelW = (n: { label: string; seen: number }) => (n.label.length + (n.seen > 1 ? 3 : 0)) * 1.25 + 4;
+  const right = Math.max(...lvl.filter((n) => !leftLabel.has(n.id)).map((n) => n.x + labelW(n)), ...xs);
+  const left = Math.min(...lvl.filter((n) => leftLabel.has(n.id)).map((n) => n.x - labelW(n)), ...xs);
+  let minX = left - pad, maxX = right + pad;
+  const minY = Math.min(...ys) - pad, maxY = Math.max(...ys) + pad;
+  const h = Math.max(maxY - minY, 20);
+  if (maxX - minX < h * 1.2) { const grow = (h * 1.2 - (maxX - minX)) / 2; minX -= grow; maxX += grow; } // keep a landscape frame
+  const w = maxX - minX;
   const sx = (x: number) => x - minX, sy = (y: number) => maxY - y; // north up
   const onPath = new Set(path ?? []);
   const pathEdge = (u: string, v: string) => path?.some((p, i) => (p === u && path[i + 1] === v) || (p === v && path[i + 1] === u));
   const obstaclesAt = new Map<string, number>();
   venue.obstacles.forEach((o) => obstaclesAt.set(o.node, (obstaclesAt.get(o.node) ?? 0) + 1));
-  const lvl = nodes.filter((n) => n.level === level);
 
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className="h-full w-full" role="img"
@@ -47,7 +55,7 @@ export default function FloorPlan({ venue, level, path, live }: { venue: Venue; 
           {obstaclesAt.has(n.id) && <circle r="4.2" fill="none" stroke="#ef4444" strokeWidth="0.8" />}
           <circle r="2.6" fill={onPath.has(n.id) ? "#f5a524" : "#0f172a"} stroke={n.kind === "elevator" ? "#34d399" : "#94a3b8"} strokeWidth="0.5" />
           <text textAnchor="middle" dy="0.9" fontSize="2.4" fill={onPath.has(n.id) ? "#0b0f19" : "#e2e8f0"} fontWeight="700">{ICON[n.kind] ?? "•"}</text>
-          <text x="3.6" dy="0.9" fontSize="2.3" fill="#cbd5e1">{n.label}{n.seen > 1 ? ` ·${n.seen}` : ""}</text>
+          <text x={leftLabel.has(n.id) ? -3.6 : 3.6} textAnchor={leftLabel.has(n.id) ? "end" : "start"} dy="0.9" fontSize="2.3" fill="#cbd5e1">{n.label}{n.seen > 1 ? ` ·${n.seen}` : ""}</text>
         </g>
       ))}
     </svg>

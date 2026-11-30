@@ -48,28 +48,31 @@ def business_bay_metro(cg: CityGraph) -> str:
     street = min((n for n in near if n in comp),
                  key=lambda n: haversine(pl["y"], pl["x"], cg.G.nodes[n]["y"], cg.G.nodes[n]["x"]))
     st = cg.G.nodes[street]
-    total = haversine(st["y"], st["x"], pl["y"], pl["x"])
     h = bearing(st["y"], st["x"], pl["y"], pl["x"])
     v = indoor.create_venue("dubai-downtown", "Business Bay Metro Station", st["y"], st["x"])
+    # A concourse detours: along the street side to the gates, across to the lift, then up
+    # and back over the tracks to the island platform (indoor paths may exceed the straight line).
+    legs = [(16.0, h - 90), (9.0, h)]
     indoor.ingest_trace(v["id"], {"reporter": SEED_REPORTERS[0], "start": {"lat": st["y"], "lon": st["x"]}, "events": [
         {"type": "landmark", "kind": "entrance", "label": "Street entrance (Al Khail side)"},
-        walk(total * 0.35, h),
+        walk(*legs[0]),
         {"type": "landmark", "kind": "gate", "label": "Ticket gates, wide gate on the right"},
-        walk(total * 0.15, h + 90),
+        walk(*legs[1]),
         {"type": "landmark", "kind": "elevator", "label": "Station lift"},
         {"type": "level", "delta": 1, "via": "elevator", "label": "Station lift"},
         # the remaining displacement lands exactly on the platform island
-        *_walk_to(cg, v, st, pl, total * 0.35, h, total * 0.15, h + 90),
+        *_walk_to(st, pl, legs),
         {"type": "landmark", "kind": "platform", "label": "Platform, doors open on the left"},
     ]})
     mark_seed(v["id"])
     return v["id"]
 
 
-def _walk_to(cg, v, st, pl, d1, h1, d2, h2) -> list[dict]:
-    # position after the first two legs (in metres east/north of the street node)
-    x = d1 * math.sin(math.radians(h1)) + d2 * math.sin(math.radians(h2))
-    y = d1 * math.cos(math.radians(h1)) + d2 * math.cos(math.radians(h2))
+def _walk_to(st, pl, legs: list[tuple[float, float]]) -> list[dict]:
+    # position after the walked legs (metres east/north of the street node), using the same
+    # whole-step quantisation the ingester applies
+    x = sum(walk(d, hd)["steps"] * STEP * math.sin(math.radians(hd)) for d, hd in legs)
+    y = sum(walk(d, hd)["steps"] * STEP * math.cos(math.radians(hd)) for d, hd in legs)
     tx, ty = indoor._xy({"lat": st["y"], "lon": st["x"]}, pl["y"], pl["x"])
     dx, dy = tx - x, ty - y
     return [walk(math.hypot(dx, dy), math.degrees(math.atan2(dx, dy)))]
