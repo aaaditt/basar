@@ -1,0 +1,32 @@
+{
+  "berlin-mitte": {
+    "name": "Berlin-Mitte",
+    "country": "DE",
+    "center": { "lat": 52.5219, "lon": 13.4110 },
+    "radius_m": 1500,
+    "timezone": "Europe/Berlin",
+    "default_context": { "temperature_c": 12, "raining": false, "is_dark": false },
+    "demo_points": {
+      "Alexanderplatz": { "lat": 52.52185, "lon": 13.41325 },
+      "Hackescher Markt": { "lat": 52.52260, "lon": 13.40240 },
+      "Rotes Rathaus": { "lat": 52.51860, "lon": 13.40830 },
+      "Museumsinsel (Altes Museum)": { "lat": 52.51930, "lon": 13.39860 },
+      "Rosenthaler Platz": { "lat": 52.52965, "lon": 13.40150 }
+    }
+  },
+  "dubai-downtown": {
+    "name": "Downtown Dubai",
+    "country": "AE",
+    "center": { "lat": 25.1972, "lon": 55.2744 },
+    "radius_m": 1500,
+    "timezone": "Asia/Dubai",
+    "default_context": { "temperature_c": 38, "raining": false, "is_dark": false },
+    "demo_points": {
+      "Burj Khalifa / Dubai Mall Metro": { "lat": 25.20120, "lon": 55.26960 },
+      "The Dubai Mall (Fashion Ave)": { "lat": 25.19830, "lon": 55.27960 },
+      "Souk Al Bahar": { "lat": 25.19420, "lon": 55.27650 },
+      "Dubai Opera": { "lat": 25.19560, "lon": 55.27210 },
+      "Business Bay Metro": { "lat": 25.19110, "lon": 55.26050 }
+    }
+  }
+}

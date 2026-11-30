@@ -1,0 +1,12 @@
+node_modules/
+.next/
+.venv/
+__pycache__/
+*.pyc
+.env*
+!.env.example
+services/route/data/*.pkl
+services/route/data/cache/
+.pytest_cache/
+apps/web/public/maplibre/
+/.playwright-mcp/

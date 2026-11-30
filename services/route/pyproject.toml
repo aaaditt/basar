@@ -1,0 +1,21 @@
+[project]
+name = "pathwise-route"
+version = "0.1.0"
+description = "Least-resistance accessible routing service"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.32",
+  "networkx>=3.3",
+  "numpy>=1.26",
+  "pydantic>=2.8",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "httpx>=0.27"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.uv]
+package = false

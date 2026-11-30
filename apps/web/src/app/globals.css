@@ -1,0 +1,15 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-atkinson), system-ui, sans-serif;
+}
+
+html { background: #0b0f19; color-scheme: dark; }
+body { font-family: var(--font-sans); }
+
+/* Strong, always-visible focus for keyboard and switch-access users. */
+:focus-visible { outline: 3px solid #f5a524; outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

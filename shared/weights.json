@@ -1,0 +1,100 @@
+{
+  "$comment": "Shared resistance model. Read by services/route (Python) and apps/web offline router (TS). Spec: when = {tag: value | [values] | '*' (present) | null (absent) | {not: [values]} (absent or not in)}; context = {temperature_c_gte, raining, is_dark}; effect = block | penalty_s | multiplier (multiplier only meaningful on edges).",
+  "version": 1,
+  "common_rules": [
+    { "id": "construction", "scope": "edge", "when": { "highway": "construction" }, "effect": "penalty_s", "value": 240, "kind": "bad", "label": "construction zone" },
+    { "id": "heat_exposed", "scope": "edge", "context": { "temperature_c_gte": 32 }, "when": { "covered": { "not": ["yes", "arcade", "colonnade"] }, "tunnel": null, "indoor": { "not": ["yes", "corridor"] } }, "effect": "multiplier", "value": 1.6, "kind": "bad", "label": "sun-exposed walking in heat" },
+    { "id": "heat_shaded", "scope": "edge", "context": { "temperature_c_gte": 32 }, "when": { "covered": ["yes", "arcade", "colonnade"] }, "effect": "multiplier", "value": 0.9, "kind": "good", "label": "covered / shaded path" },
+    { "id": "heat_indoor", "scope": "edge", "context": { "temperature_c_gte": 32 }, "when": { "indoor": ["yes", "corridor"] }, "effect": "multiplier", "value": 0.85, "kind": "good", "label": "air-conditioned indoor link" }
+  ],
+  "report_effects": {
+    "barrier":          { "default": { "effect": "penalty_s", "value": 300 }, "wheelchair": { "effect": "block" } },
+    "construction":     { "default": { "effect": "penalty_s", "value": 300 }, "wheelchair": { "effect": "block" } },
+    "broken_elevator":  { "default": { "effect": "penalty_s", "value": 60 },  "wheelchair": { "effect": "block" } },
+    "wet_floor":        { "default": { "effect": "penalty_s", "value": 60 },  "wheelchair": { "effect": "penalty_s", "value": 120 } },
+    "crowd":            { "default": { "effect": "penalty_s", "value": 90 } },
+    "parked_vehicle":   { "default": { "effect": "penalty_s", "value": 120 }, "wheelchair": { "effect": "penalty_s", "value": 240 } },
+    "other":            { "default": { "effect": "penalty_s", "value": 90 } }
+  },
+  "report_ttl_s": {
+    "wet_floor": 7200, "crowd": 3600, "parked_vehicle": 14400, "barrier": 86400,
+    "construction": 1209600, "broken_elevator": 259200, "other": 86400
+  },
+  "profiles": {
+    "wheelchair": {
+      "label": "Wheelchair user",
+      "speed_mps": 0.9,
+      "eta": { "signal_wait_s": 35, "uncontrolled_crossing_s": 15, "surface_eta_weight": 0.4 },
+      "surface_multipliers": {
+        "asphalt": 1.0, "concrete": 1.0, "concrete:plates": 1.05, "paving_stones": 1.1, "metal": 1.1, "wood": 1.2,
+        "compacted": 1.5, "fine_gravel": 2.0, "sett": 2.5, "cobblestone": 3.0, "unhewn_cobblestone": 4.5,
+        "gravel": 3.5, "pebblestone": 4.0, "ground": 3.0, "dirt": 3.5, "grass": 6.0, "sand": 8.0
+      },
+      "unknown_surface_multiplier": 1.15,
+      "incline": { "block_pct": 12, "steep_pct": 6, "steep_multiplier": 2.5, "moderate_pct": 3, "moderate_multiplier": 1.4, "unknown_value_multiplier": 1.25 },
+      "rules": [
+        { "id": "steps", "scope": "edge", "when": { "highway": "steps" }, "effect": "block", "kind": "bad", "label": "steps" },
+        { "id": "wc_no", "scope": "edge", "when": { "wheelchair": "no" }, "effect": "block", "kind": "bad", "label": "marked not wheelchair accessible" },
+        { "id": "wc_limited", "scope": "edge", "when": { "wheelchair": "limited" }, "effect": "penalty_s", "value": 45, "kind": "bad", "label": "limited wheelchair access" },
+        { "id": "smooth_bad", "scope": "edge", "when": { "smoothness": ["bad", "very_bad"] }, "effect": "multiplier", "value": 2.0, "kind": "bad", "label": "rough surface" },
+        { "id": "smooth_horrible", "scope": "edge", "when": { "smoothness": ["horrible", "very_horrible", "impassable"] }, "effect": "block", "kind": "bad", "label": "impassable surface" },
+        { "id": "rain_cobbles", "scope": "edge", "context": { "raining": true }, "when": { "surface": ["sett", "cobblestone", "unhewn_cobblestone", "paving_stones"] }, "effect": "multiplier", "value": 1.3, "kind": "bad", "label": "slippery stones in rain" },
+        { "id": "elevator", "scope": "node", "when": { "highway": "elevator" }, "effect": "penalty_s", "value": 45, "kind": "good", "label": "elevator", "label_plural": "elevators" },
+        { "id": "kerb_raised", "scope": "node", "when": { "kerb": "raised" }, "effect": "block", "kind": "bad", "label": "raised curb" },
+        { "id": "kerb_rolled", "scope": "node", "when": { "kerb": "rolled" }, "effect": "penalty_s", "value": 40, "kind": "bad", "label": "rolled curb" },
+        { "id": "kerb_ok", "scope": "node", "when": { "kerb": ["lowered", "flush", "no"] }, "effect": "penalty_s", "value": 0, "kind": "good", "label": "verified curb cut" },
+        { "id": "kerb_unknown", "scope": "node", "when": { "highway": "crossing", "kerb": null }, "effect": "penalty_s", "value": 35, "kind": "uncertain", "label": "unverified curb at crossing", "label_plural": "crossings with unverified curbs" },
+        { "id": "crossing_unmarked", "scope": "node", "when": { "highway": "crossing", "crossing": ["unmarked", "uncontrolled", "no"] }, "effect": "penalty_s", "value": 30, "kind": "bad", "label": "unmarked crossing" }
+      ],
+      "confidence_checks": [
+        { "scope": "node", "when": { "highway": "crossing" }, "requires": ["kerb"], "label": "curb data at crossings" },
+        { "scope": "edge", "when": {}, "requires": ["surface"], "label": "surface data" }
+      ]
+    },
+    "blind": {
+      "label": "Blind / cane user",
+      "speed_mps": 0.85,
+      "eta": { "signal_wait_s": 35, "uncontrolled_crossing_s": 25, "surface_eta_weight": 0.15 },
+      "surface_multipliers": { "grass": 1.4, "sand": 1.5, "ground": 1.2, "dirt": 1.2, "gravel": 1.1 },
+      "unknown_surface_multiplier": 1.0,
+      "incline": { "block_pct": 100, "steep_pct": 12, "steep_multiplier": 1.2, "moderate_pct": 100, "moderate_multiplier": 1.0, "unknown_value_multiplier": 1.0 },
+      "rules": [
+        { "id": "crossing_unmarked", "scope": "node", "when": { "highway": "crossing", "crossing": ["unmarked", "uncontrolled", "no"] }, "effect": "penalty_s", "value": 180, "kind": "bad", "label": "unmarked crossing" },
+        { "id": "crossing_zebra", "scope": "node", "when": { "highway": "crossing", "crossing": ["marked", "zebra"] }, "effect": "penalty_s", "value": 60, "kind": "bad", "label": "zebra crossing without signal", "label_plural": "zebra crossings without signals" },
+        { "id": "signal_silent", "scope": "node", "when": { "highway": ["crossing", "traffic_signals"], "crossing": "traffic_signals", "traffic_signals:sound": { "not": ["yes", "locate"] } }, "effect": "penalty_s", "value": 40, "kind": "bad", "label": "signal without audible cue", "label_plural": "signals without audible cues" },
+        { "id": "signal_audible", "scope": "node", "when": { "traffic_signals:sound": ["yes", "locate"] }, "effect": "penalty_s", "value": 5, "kind": "good", "label": "audible pedestrian signal" },
+        { "id": "tactile_crossing", "scope": "node", "when": { "tactile_paving": ["yes", "incorrect"] }, "effect": "penalty_s", "value": 0, "kind": "good", "label": "crossing with tactile paving", "label_plural": "crossings with tactile paving" },
+        { "id": "tactile_missing", "scope": "node", "when": { "highway": "crossing", "tactile_paving": "no" }, "effect": "penalty_s", "value": 25, "kind": "bad", "label": "crossing without tactile paving", "label_plural": "crossings without tactile paving" },
+        { "id": "tactile_unknown", "scope": "node", "when": { "highway": "crossing", "tactile_paving": null }, "effect": "penalty_s", "value": 15, "kind": "uncertain", "label": "crossing with unverified tactile paving", "label_plural": "crossings with unverified tactile paving" },
+        { "id": "tactile_edge", "scope": "edge", "when": { "tactile_paving": "yes" }, "effect": "multiplier", "value": 0.85, "kind": "good", "label": "tactile guide path" },
+        { "id": "shared_space", "scope": "edge", "when": { "highway": ["living_street", "pedestrian"], "bicycle": ["yes", "designated"] }, "effect": "multiplier", "value": 1.3, "kind": "bad", "label": "shared space with bikes" },
+        { "id": "road_no_sidewalk", "scope": "edge", "when": { "highway": ["primary", "secondary", "tertiary", "unclassified", "residential", "service"], "sidewalk": ["no", "none"] }, "effect": "multiplier", "value": 2.0, "kind": "bad", "label": "road without sidewalk" },
+        { "id": "steps", "scope": "edge", "when": { "highway": "steps" }, "effect": "penalty_s", "value": 15, "kind": "bad", "label": "steps" }
+      ],
+      "confidence_checks": [
+        { "scope": "node", "when": { "highway": "crossing" }, "requires": ["crossing", "tactile_paving"], "label": "crossing type & tactile data" },
+        { "scope": "node", "when": { "crossing": "traffic_signals" }, "requires": ["traffic_signals:sound"], "label": "audible signal data" }
+      ]
+    },
+    "low_vision": {
+      "label": "Low-vision user",
+      "speed_mps": 1.0,
+      "eta": { "signal_wait_s": 35, "uncontrolled_crossing_s": 18, "surface_eta_weight": 0.1 },
+      "surface_multipliers": { "grass": 1.3, "sand": 1.4, "ground": 1.15, "dirt": 1.15 },
+      "unknown_surface_multiplier": 1.0,
+      "incline": { "block_pct": 100, "steep_pct": 12, "steep_multiplier": 1.1, "moderate_pct": 100, "moderate_multiplier": 1.0, "unknown_value_multiplier": 1.0 },
+      "rules": [
+        { "id": "crossing_unmarked", "scope": "node", "when": { "highway": "crossing", "crossing": ["unmarked", "uncontrolled", "no"] }, "effect": "penalty_s", "value": 70, "kind": "bad", "label": "unmarked crossing" },
+        { "id": "signal_audible", "scope": "node", "when": { "traffic_signals:sound": ["yes", "locate"] }, "effect": "penalty_s", "value": 0, "kind": "good", "label": "audible pedestrian signal" },
+        { "id": "unlit_dark", "scope": "edge", "context": { "is_dark": true }, "when": { "lit": { "not": ["yes", "automatic", "24/7"] } }, "effect": "multiplier", "value": 1.6, "kind": "bad", "label": "unlit path after dark" },
+        { "id": "lit_dark", "scope": "edge", "context": { "is_dark": true }, "when": { "lit": ["yes", "automatic", "24/7"] }, "effect": "multiplier", "value": 1.0, "kind": "good", "label": "well-lit path" },
+        { "id": "shared_space", "scope": "edge", "when": { "highway": ["living_street", "pedestrian"], "bicycle": ["yes", "designated"] }, "effect": "multiplier", "value": 1.2, "kind": "bad", "label": "shared space with bikes" },
+        { "id": "road_no_sidewalk", "scope": "edge", "when": { "highway": ["primary", "secondary", "tertiary", "unclassified", "residential", "service"], "sidewalk": ["no", "none"] }, "effect": "multiplier", "value": 1.6, "kind": "bad", "label": "road without sidewalk" }
+      ],
+      "confidence_checks": [
+        { "scope": "node", "when": { "highway": "crossing" }, "requires": ["crossing"], "label": "crossing type data" },
+        { "scope": "edge", "when": {}, "requires": ["lit"], "label": "street lighting data" }
+      ]
+    }
+  }
+}
