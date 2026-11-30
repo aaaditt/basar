@@ -73,3 +73,16 @@ export const postTrace = (id: string, body: { start: { node_id?: string; lat?: n
   post<TraceSummary>(`${ROUTE_API}/venues/${encodeURIComponent(id)}/traces`, body);
 export const getGuide = (id: string, profile: ProfileId, from: string, to: string) =>
   fetch(`${ROUTE_API}/venues/${encodeURIComponent(id)}/guide?profile=${profile}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`).then((r) => j<Guide>(r));
+
+// ---------------------------------------------------------------- city insights
+export interface Fix { lat: number; lon: number; type: "node" | "edge"; why: string[]; near: string | null; gain_m: number; reported: boolean; alternatives: number }
+export interface CellProps { ease: number; coverage: number | null; blocked: number; street_m: number; reports: number; issues: string[] }
+export interface Insights {
+  city: string; profile: ProfileId; cell_m: number;
+  summary: { street_km: number; reachable_pct: number; median_ease: number | null; coverage_pct: number | null; blocking_elements: number; top_issues: { label: string; count: number }[]; fix_gain_top10_m: number };
+  cells: { type: "FeatureCollection"; features: { type: "Feature"; geometry: { type: "Polygon"; coordinates: number[][][] }; properties: CellProps }[] };
+  fixes: Fix[];
+  survey: { center: [number, number]; coverage: number; street_m: number }[];
+}
+export const getInsights = (city: string, profile: ProfileId) =>
+  fetch(`${ROUTE_API}/cities/${encodeURIComponent(city)}/insights?profile=${profile}`).then((r) => j<Insights>(r));

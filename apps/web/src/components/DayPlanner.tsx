@@ -156,7 +156,7 @@ export default function DayPlanner() {
       <aside className="flex w-full flex-col gap-5 overflow-y-auto p-5 lg:w-[480px] lg:shrink-0" aria-label="Day planner">
         <header className="flex items-baseline justify-between">
           <h1 className="text-2xl font-bold tracking-tight">Pathwise <span className="text-amber-400">Day Planner</span></h1>
-          <nav className="flex gap-3 text-sm text-slate-400"><Link href="/" className="hover:underline">Routes</Link><Link href="/indoor" className="hover:underline">Indoors</Link></nav>
+          <nav className="flex gap-3 text-sm text-slate-400"><Link href="/" className="hover:underline">Routes</Link><Link href="/indoor" className="hover:underline">Indoors</Link><Link href="/insights" className="hover:underline">Insights</Link></nav>
         </header>
 
         <div className="flex gap-2">

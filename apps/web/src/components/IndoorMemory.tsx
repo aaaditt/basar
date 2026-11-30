@@ -226,7 +226,7 @@ export default function IndoorMemory() {
         <header className="flex items-baseline justify-between gap-3">
           <h1 className="text-2xl font-bold tracking-tight">Pathwise <span className="text-amber-400">Indoors</span>
             {offline && <span className="ml-2 align-middle text-xs font-bold text-emerald-300">● offline: saved venues</span>}</h1>
-          <nav className="flex gap-3 text-sm text-slate-400"><Link href="/" className="hover:underline">Routes</Link><Link href="/plan" className="hover:underline">Planner</Link></nav>
+          <nav className="flex gap-3 text-sm text-slate-400"><Link href="/" className="hover:underline">Routes</Link><Link href="/plan" className="hover:underline">Planner</Link><Link href="/insights" className="hover:underline">Insights</Link></nav>
         </header>
 
         <div className="flex gap-2">

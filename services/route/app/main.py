@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from pydantic import BaseModel, Field
 
-from . import indoor, reports
+from . import indoor, insights, reports
 from .cost import Context, Profile, load_cities, load_weights, relevant_tag_keys
 from .graph_build import load as load_graph
 from .graph_build import tag_stats
@@ -146,6 +146,21 @@ def health() -> dict[str, Any]:
 @app.get("/cities")
 def cities() -> dict[str, Any]:
     return load_cities()
+
+
+_insights_cache: dict[tuple[Any, ...], dict[str, Any]] = {}
+
+
+@app.get("/cities/{city_id}/insights")
+def city_insights(city_id: str, profile: ProfileId = "wheelchair", cell_m: float = Query(150, ge=60, le=500)) -> dict[str, Any]:
+    """Accessibility heatmap, ranked fix list and survey targets for one profile."""
+    cg = _city(city_id)
+    key = (city_id, profile, cell_m, cg._reports_version, cg._indoor_sig)
+    if key not in _insights_cache:
+        if len(_insights_cache) > 24:
+            _insights_cache.clear()
+        _insights_cache[key] = insights.compute(cg, Profile(profile, _ctx(city_id, None)), cell_m)
+    return _insights_cache[key]
 
 
 @app.get("/cities/{city_id}/stats")
