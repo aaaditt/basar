@@ -5,7 +5,7 @@
  */
 import { Context, Eval, Profile, Report, Tags, Weights } from "./model";
 
-export interface BundleNode { i: number; lat: number; lon: number; t: Tags }
+export interface BundleNode { i: number; lat: number; lon: number; t: Tags; r?: { kind: string; note?: string }[] }
 export interface BundleEdge { u: number; v: number; len: number; t: Tags; g?: [number, number][] }
 export interface BundleGraph { nodes: BundleNode[]; edges: BundleEdge[] }
 
@@ -58,6 +58,8 @@ export class OfflineRouter {
   private nodes = new Map<number, BundleNode>();
   private adj = new Map<number, BundleEdge[]>();
   private edgeReports = new Map<string, Report[]>();
+  /** Reports attached to a node (indoor obstacles), as router.py node_reports. */
+  private nr(n: number): Report[] { return (this.nodes.get(n)?.r ?? []) as Report[]; }
 
   constructor(graph: BundleGraph, private weights: Weights, reports: Report[] = []) {
     for (const n of graph.nodes) { this.nodes.set(n.i, n); this.adj.set(n.i, []); }
@@ -101,15 +103,16 @@ export class OfflineRouter {
   }
 
   private usable(p: Profile, n: number) {
-    if (p.evalNode(this.nodes.get(n)!.t).blocked) return false;
-    return (this.adj.get(n) ?? []).some((e) => !p.evalEdge(e.t, e.len).blocked && !p.evalNode(this.nodes.get(e.v)!.t).blocked);
+    // Mirrors router.py _usable: own node with its reports, best edge with edge reports, neighbour tags only.
+    if (p.evalNode(this.nodes.get(n)!.t, this.nr(n)).blocked) return false;
+    return (this.adj.get(n) ?? []).some((e) => !this.bestEdge(p, n, e.v)![1].blocked && !p.evalNode(this.nodes.get(e.v)!.t).blocked);
   }
 
   /** Largest component passable under the profile's hard blocks (see router.py main_component). */
   private mainComponent(p: Profile): Set<number> {
     const adjU = new Map<number, number[]>();
     for (const [u, es] of this.adj) for (const e of es) {
-      if (p.evalNode(this.nodes.get(u)!.t).blocked || p.evalNode(this.nodes.get(e.v)!.t).blocked) continue;
+      if (p.evalNode(this.nodes.get(u)!.t, this.nr(u)).blocked || p.evalNode(this.nodes.get(e.v)!.t, this.nr(e.v)).blocked) continue;
       if (p.evalEdge(e.t, e.len, this.edgeReports.get(`${u}-${e.v}`) ?? []).blocked) continue;
       (adjU.get(u) ?? adjU.set(u, []).get(u)!).push(e.v);
       (adjU.get(e.v) ?? adjU.set(e.v, []).get(e.v)!).push(u);
@@ -162,7 +165,7 @@ export class OfflineRouter {
         const ev = p.evalEdge(e.t, e.len, this.edgeReports.get(`${u}-${e.v}`) ?? []);
         if (ev.blocked) continue;
         let nv = nodeCost.get(e.v);
-        if (!nv) { nv = p.evalNode(this.nodes.get(e.v)!.t); nodeCost.set(e.v, nv); }
+        if (!nv) { nv = p.evalNode(this.nodes.get(e.v)!.t, this.nr(e.v)); nodeCost.set(e.v, nv); }
         if (nv.blocked) continue;
         const cand = g.get(u)! + ev.cost_s + nv.cost_s;
         if (cand < (g.get(e.v) ?? Infinity)) { g.set(e.v, cand); prev.set(e.v, u); heap.push([cand + h(e.v), e.v]); }
@@ -186,7 +189,7 @@ export class OfflineRouter {
       const [u, v] = [path[i], path[i + 1]];
       const be = this.bestEdge(p, u, v)!;
       const [e, ev] = be;
-      const nv = p.evalNode(this.nodes.get(v)!.t);
+      const nv = p.evalNode(this.nodes.get(v)!.t, this.nr(v));
       length += e.len; eta += ev.eta_s + nv.eta_s; cost += ev.cost_s + nv.cost_s;
       if (ev.blocked || nv.blocked) blocked.push(...[...ev.hits, ...nv.hits].filter((h) => h.blocking).map((h) => h.label));
       add(ev, e.len); add(nv, 1);

@@ -214,13 +214,19 @@ def bundle(req: BundleReq) -> dict[str, Any]:
                 keep.add(n)
                 break
 
+    keep |= used_nodes  # every node of every planned route, so the device can always rebuild it
     idx = {n: i for i, n in enumerate(keep)}
     nodes = [{"i": idx[n], "lat": G.nodes[n]["y"], "lon": G.nodes[n]["x"],
               "t": {k: v for k, v in G.nodes[n].items() if k in keep_keys and v is not None and v == v}} for n in keep]
+    # Node-level reports (indoor obstacles spliced from venues) travel with their node, so
+    # the on-device router scores the mall lobby barrier exactly as the server does.
+    for nd, n in zip(nodes, keep):
+        if cg.node_reports.get(n):
+            nd["r"] = [{"kind": r["kind"], "note": r.get("note", "")} for r in cg.node_reports[n]]
     edges = []
     for u, v, d in G.edges(data=True):
         if u in idx and v in idx:
-            e = {"u": idx[u], "v": idx[v], "len": round(float(d.get("length", 0)), 1),
+            e = {"u": idx[u], "v": idx[v], "len": float(d.get("length", 0)),
                  "t": {k: v2 for k, v2 in d.items() if k in keep_keys and v2 is not None and v2 == v2}}
             geom = d.get("geometry")
             if isinstance(geom, list) and len(geom) > 2:

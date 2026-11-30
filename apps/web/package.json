@@ -9,7 +9,8 @@
     "lint": "eslint",
     "postinstall": "node -e \"require('fs').mkdirSync('public/maplibre',{recursive:true});require('fs').copyFileSync('node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs','public/maplibre/maplibre-gl-worker.mjs')\"",
     "parity": "tsx scripts/parity.test.ts",
-    "parity:indoor": "tsx scripts/indoor.test.ts"
+    "parity:indoor": "tsx scripts/indoor.test.ts",
+    "parity:live": "tsx scripts/parity-live.test.ts"
   },
   "dependencies": {
     "ai": "^7.0.185",
