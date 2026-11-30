@@ -54,8 +54,10 @@ export default function RouteLab() {
     const c = all[id];
     const pts = Object.values(c.demo_points);
     setCityId(id);
-    setOrigin(pts[0]);
-    setDestination(pts[2] ?? pts[1]);
+    // Each city opens on its showcase trip (the shortest path is impassable for wheelchairs).
+    const [o, d] = c.demo_route ?? ["", ""];
+    setOrigin(c.demo_points[o] ?? pts[0]);
+    setDestination(c.demo_points[d] ?? pts[2] ?? pts[1]);
     setCtx(c.default_context);
     setResult(null);
     setOffline(null);

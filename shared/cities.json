@@ -45,7 +45,11 @@
       "museum island": "Museumsinsel (Altes Museum)",
       "museum": "Museumsinsel (Altes Museum)",
       "rosenthaler": "Rosenthaler Platz"
-    }
+    },
+    "demo_route": [
+      "Alexanderplatz",
+      "Museumsinsel (Altes Museum)"
+    ]
   },
   "dubai-downtown": {
     "name": "Downtown Dubai",
@@ -91,6 +95,10 @@
       "souk": "Souk Al Bahar",
       "opera": "Dubai Opera",
       "business bay": "Business Bay Metro"
-    }
+    },
+    "demo_route": [
+      "Burj Khalifa / Dubai Mall Metro",
+      "Souk Al Bahar"
+    ]
   }
 }
