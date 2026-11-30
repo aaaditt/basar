@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   City, LatLon, ProfileId, RouteResponse, StoredReport,
@@ -177,6 +178,7 @@ export default function RouteLab() {
       <aside className="flex w-full flex-col gap-5 overflow-y-auto p-5 lg:w-[460px] lg:shrink-0" aria-label="Route planner">
         <header className="flex items-baseline justify-between">
           <h1 className="text-2xl font-bold tracking-tight">Pathwise <span className="text-amber-400">Route Lab</span></h1>
+          <Link href="/plan" className="text-sm text-slate-400 underline-offset-4 hover:underline">Day Planner →</Link>
           <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${bundleAt ? "bg-emerald-500/15 text-emerald-300" : "bg-slate-800 text-slate-400"}`}>
             {bundleAt ? "Offline ready" : "Online only"}
           </span>

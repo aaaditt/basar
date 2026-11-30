@@ -6,7 +6,7 @@ export const ROUTE_API = process.env.NEXT_PUBLIC_ROUTE_API ?? "http://127.0.0.1:
 export type ProfileId = "wheelchair" | "blind" | "low_vision";
 export interface LatLon { lat: number; lon: number }
 export interface City {
-  name: string; country: string; center: LatLon; radius_m: number; timezone: string;
+  name: string; country: string; center: LatLon; radius_m: number; timezone: string; aliases?: Record<string, string>;
   default_context: Context; demo_points: Record<string, LatLon>;
 }
 export interface LedgerItem { id: string; label: string; label_plural: string; kind: "bad" | "good" | "uncertain"; scope: string; amount: number; unit: "m" | "count" }
