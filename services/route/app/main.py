@@ -4,7 +4,9 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Any, Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from pydantic import BaseModel, Field
@@ -19,10 +21,17 @@ app = FastAPI(title="Pathwise routing", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 app.add_middleware(GZipMiddleware, minimum_size=2000)
 
+
+@app.exception_handler(RequestValidationError)
+async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+    # Don't echo the raw input back: NaN/inf would make the 422 body itself invalid JSON (500).
+    return JSONResponse(status_code=422, content={"detail": [{k: e[k] for k in ("loc", "msg", "type") if k in e} for e in exc.errors()]})
+
 ProfileId = Literal["wheelchair", "blind", "low_vision"]
 
 
 class Point(BaseModel):
+    model_config = {"allow_inf_nan": False}
     lat: float = Field(ge=-90, le=90)
     lon: float = Field(ge=-180, le=180)
 
@@ -49,13 +58,17 @@ class BundleReq(BaseModel):
     context: ContextIn | None = None
 
 
+ReportKind = Literal["barrier", "construction", "broken_elevator", "wet_floor", "crowd", "parked_vehicle", "other"]
+
+
 class ReportReq(BaseModel):
-    city: str
-    lat: float
-    lon: float
-    kind: str
-    note: str = ""
-    reporter: str = "anon"
+    model_config = {"allow_inf_nan": False}
+    city: str = Field(max_length=64)
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+    kind: ReportKind
+    note: str = Field(default="", max_length=280)
+    reporter: str = Field(default="anon", max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
 
 
 # --------------------------------------------------------------------------- helpers
@@ -183,13 +196,16 @@ def list_reports(city: str | None = None) -> list[dict[str, Any]]:
 
 @app.post("/reports")
 def add_report(req: ReportReq) -> dict[str, Any]:
-    if req.city not in load_cities():
+    city = load_cities().get(req.city)
+    if city is None:
         raise HTTPException(404, "Unknown city")
+    if haversine(req.lat, req.lon, city["center"]["lat"], city["center"]["lon"]) > city["radius_m"] * 1.2:
+        raise HTTPException(422, "Report is outside the mapped area for this city")
     return reports.add(req.city, req.lat, req.lon, req.kind, req.note, req.reporter)
 
 
 @app.post("/reports/{report_id}/clear")
-def clear_report(report_id: str, reporter: str = "anon") -> dict[str, Any]:
+def clear_report(report_id: str, reporter: str = Query("anon", max_length=64, pattern=r"^[A-Za-z0-9_-]+$")) -> dict[str, Any]:
     rep = reports.vote_clear(report_id, reporter)
     if rep is None:
         raise HTTPException(404, "No such report")

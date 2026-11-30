@@ -91,14 +91,16 @@ class CityGraph:
         idx = np.argsort(d2)[:k] if k > 1 else [int(np.argmin(d2))]
         return [self._ids[i] for i in idx]
 
-    def nearest_edge(self, lat: float, lon: float) -> tuple[Any, Any]:
+    SNAP_LIMIT_M = 40.0  # a report further than this from any path is not attached
+
+    def nearest_edge(self, lat: float, lon: float, max_m: float = float("inf")) -> tuple[Any, Any]:
         best, best_d = None, float("inf")
         for n in self.nearest_nodes(lat, lon, k=6):
             for _, v in self.G.out_edges(n):
                 d = _point_segment_m(lat, lon, self.G.nodes[n], self.G.nodes[v])
                 if d < best_d:
                     best, best_d = (n, v), d
-        if best is None:
+        if best is None or best_d > max_m:
             raise NoRoute("No edge near that point")
         return best
 
@@ -114,7 +116,10 @@ class CityGraph:
         for rep in reports:
             if rep.get("city") != self.city_id:
                 continue
-            u, v = self.nearest_edge(rep["lat"], rep["lon"])
+            try:
+                u, v = self.nearest_edge(rep["lat"], rep["lon"], self.SNAP_LIMIT_M)
+            except NoRoute:
+                continue  # not on a mapped path; never attach it to some distant street
             self.edge_reports[(u, v)].append(rep)
             self.edge_reports[(v, u)].append(rep)
 

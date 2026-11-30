@@ -85,7 +85,14 @@ def vote_clear(report_id: str, reporter: str = "anon") -> dict[str, Any] | None:
         items = _read()
         for r in items:
             if r["id"] == report_id:
-                r["cleared_votes"] = r.get("cleared_votes", 0) + 1
-                _write(items)
+                # One vote per reporter, mirroring confirmations in add(). Without this a
+                # single client could spam /clear and retire a real barrier report.
+                # NOTE: reporter is still client-supplied; bind it to an authenticated or
+                # server-issued device identity (and rate-limit) before a public launch.
+                voters = r.setdefault("clear_voters", [])
+                if reporter not in voters:
+                    voters.append(reporter)
+                    r["cleared_votes"] = len(voters)
+                    _write(items)
                 return r
     return None
