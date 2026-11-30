@@ -14,11 +14,12 @@
     "wet_floor":        { "default": { "effect": "penalty_s", "value": 60 },  "wheelchair": { "effect": "penalty_s", "value": 120 } },
     "crowd":            { "default": { "effect": "penalty_s", "value": 90 } },
     "parked_vehicle":   { "default": { "effect": "penalty_s", "value": 120 }, "wheelchair": { "effect": "penalty_s", "value": 240 } },
-    "other":            { "default": { "effect": "penalty_s", "value": 90 } }
+    "other":            { "default": { "effect": "penalty_s", "value": 90 } },
+    "indoor_barrier":   { "default": { "effect": "penalty_s", "value": 120 }, "wheelchair": { "effect": "penalty_s", "value": 240 } }
   },
   "report_ttl_s": {
     "wet_floor": 7200, "crowd": 3600, "parked_vehicle": 14400, "barrier": 86400,
-    "construction": 1209600, "broken_elevator": 259200, "other": 86400
+    "construction": 1209600, "broken_elevator": 259200, "other": 86400, "indoor_barrier": 86400
   },
   "profiles": {
     "wheelchair": {

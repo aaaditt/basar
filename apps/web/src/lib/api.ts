@@ -23,7 +23,7 @@ export interface Comparison {
 }
 export interface RouteResponse { best: RouteOut; shortest: RouteOut; comparison: Comparison; context: Context }
 export interface Bundle {
-  city: string; profile: ProfileId; context: Context; legs: RouteResponse[];
+  city: string; profile: ProfileId; context: Context; legs: RouteResponse[]; venues?: Venue[];
   graph: BundleGraph; reports: Report[]; weights: Weights; downloaded_at?: number;
 }
 export interface StoredReport extends Report { id: string; city: string; confirmations: number; notes: string[]; first_seen: number }
@@ -48,3 +48,24 @@ export const getReports = (city: string) => fetch(`${ROUTE_API}/reports?city=${c
 
 export const postReport = (body: { city: string; lat: number; lon: number; kind: string; note?: string }) =>
   fetch(`${ROUTE_API}/reports`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then((r) => j<StoredReport>(r));
+
+// ------------------------------------------------------------------ indoor memory
+export interface VenueNode { id: string; kind: string; label: string; level: number; x: number; y: number; lat: number; lon: number; seen: number; link_outdoor?: boolean }
+export interface VenueEdge { u: string; v: string; kind: "walk" | "elevator" | "stairs" | "escalator" | "ramp"; dist_m: number; seen: number }
+export interface VenueObstacle { id: string; node: string; kind: string; note: string; first_seen: number; last_confirmed: number; confirmations: number }
+export interface VenueSummary { id: string; city: string; name: string; anchor: LatLon; nodes: number; edges: number; traces: number; levels: number[]; active_obstacles: number; has_step_free_vertical: boolean }
+export interface Venue { id: string; city: string; name: string; anchor: LatLon; nodes: Record<string, VenueNode>; edges: VenueEdge[]; obstacles: VenueObstacle[]; traces: number }
+export interface GuideStep { from: string; to: string; kind: string; text: string; warnings: string[]; level: number }
+export interface Guide { found: boolean; reason?: string; path?: string[]; distance_m?: number; steps: GuideStep[]; start_warnings?: string[] }
+export interface TraceSummary { new_nodes: number; merged_nodes: number; new_edges: number; confirmed_edges: number; obstacles_added: number; obstacles_confirmed: number; drift_corrections_m: number[] }
+
+const post = <T,>(url: string, body: unknown) =>
+  fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then((r) => j<T>(r));
+
+export const getVenues = (city: string) => fetch(`${ROUTE_API}/venues?city=${encodeURIComponent(city)}`).then((r) => j<VenueSummary[]>(r));
+export const getVenue = (id: string) => fetch(`${ROUTE_API}/venues/${encodeURIComponent(id)}`).then((r) => j<Venue>(r));
+export const createVenue = (body: { city: string; name: string; lat: number; lon: number }) => post<Venue>(`${ROUTE_API}/venues`, body);
+export const postTrace = (id: string, body: { start: { node_id?: string; lat?: number; lon?: number; level?: number }; events: unknown[]; reporter?: string }) =>
+  post<TraceSummary>(`${ROUTE_API}/venues/${encodeURIComponent(id)}/traces`, body);
+export const getGuide = (id: string, profile: ProfileId, from: string, to: string) =>
+  fetch(`${ROUTE_API}/venues/${encodeURIComponent(id)}/guide?profile=${profile}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`).then((r) => j<Guide>(r));

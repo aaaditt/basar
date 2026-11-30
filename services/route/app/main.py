@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from pydantic import BaseModel, Field
 
-from . import reports
+from . import indoor, reports
 from .cost import Context, Profile, load_cities, load_weights, relevant_tag_keys
 from .graph_build import load as load_graph
 from .graph_build import tag_stats
@@ -80,6 +80,8 @@ def _city(city_id: str) -> CityGraph:
         cg = _load_city(city_id)
     except FileNotFoundError as exc:
         raise HTTPException(503, str(exc)) from exc
+    venues = [indoor.get_venue(v["id"]) for v in indoor.list_venues(city_id)]
+    cg.set_indoor([indoor.export_graph(v) for v in venues if v and v["nodes"]], (indoor.version(), len(venues)))
     cg.set_reports(reports.active(city_id))
     return cg
 
@@ -180,9 +182,14 @@ def bundle(req: BundleReq) -> dict[str, Any]:
             if isinstance(geom, list) and len(geom) > 2:
                 e["g"] = [[round(x, 6), round(y, 6)] for x, y in geom]
             edges.append(e)
+    near = []
+    for v in indoor.list_venues(req.city):
+        if any(haversine(v["anchor"]["lat"], v["anchor"]["lon"], p.lat, p.lon) <= req.padding_m + 300 for p in req.stops):
+            near.append(indoor.get_venue(v["id"]))
     return {
         "city": req.city, "profile": req.profile, "context": ctx.__dict__,
         "legs": legs,
+        "venues": near,
         "graph": {"nodes": nodes, "edges": edges},
         "reports": reports.active(req.city),
         "weights": load_weights(),
@@ -210,3 +217,123 @@ def clear_report(report_id: str, reporter: str = Query("anon", max_length=64, pa
     if rep is None:
         raise HTTPException(404, "No such report")
     return rep
+
+
+# --------------------------------------------------------------------------- indoor memory
+
+Label = Field(default=None, max_length=60)
+Reporter = Field(default="anon", max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+
+
+class WalkEv(BaseModel):
+    model_config = {"allow_inf_nan": False}
+    type: Literal["walk"]
+    steps: int = Field(ge=1, le=500)
+    heading_deg: float = Field(ge=0, le=360)
+
+
+class LandmarkEv(BaseModel):
+    type: Literal["landmark"]
+    kind: indoor.LandmarkKind
+    label: str | None = Label
+    link_outdoor: bool = False
+
+
+class LevelEv(BaseModel):
+    type: Literal["level"]
+    delta: int = Field(ge=-5, le=5)
+    via: indoor.ConnectorKind
+    label: str | None = Label
+
+
+class ObstacleEv(BaseModel):
+    type: Literal["obstacle"]
+    kind: ReportKind
+    note: str = Field(default="", max_length=140)
+
+
+class ClearEv(BaseModel):
+    type: Literal["clear"]
+    obstacle_id: str = Field(max_length=20)
+
+
+class TraceStart(BaseModel):
+    model_config = {"allow_inf_nan": False}
+    node_id: str | None = Field(default=None, max_length=40)
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lon: float | None = Field(default=None, ge=-180, le=180)
+    level: int = Field(default=0, ge=-5, le=50)
+
+
+class TraceReq(BaseModel):
+    model_config = {"allow_inf_nan": False}
+    start: TraceStart
+    events: list[WalkEv | LandmarkEv | LevelEv | ObstacleEv | ClearEv] = Field(min_length=1, max_length=2000)
+    step_length_m: float = Field(default=0.7, ge=0.3, le=1.2)
+    reporter: str = Reporter
+
+
+class VenueReq(BaseModel):
+    model_config = {"allow_inf_nan": False}
+    city: str = Field(max_length=64)
+    name: str = Field(min_length=1, max_length=80)
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+
+
+@app.get("/venues")
+def venues(city: str | None = None) -> list[dict[str, Any]]:
+    return indoor.list_venues(city)
+
+
+@app.post("/venues")
+def create_venue(req: VenueReq) -> dict[str, Any]:
+    city = load_cities().get(req.city)
+    if city is None:
+        raise HTTPException(404, "Unknown city")
+    if haversine(req.lat, req.lon, city["center"]["lat"], city["center"]["lon"]) > city["radius_m"] * 1.2:
+        raise HTTPException(422, "Venue is outside the mapped area for this city")
+    return indoor.create_venue(req.city, req.name, req.lat, req.lon)
+
+
+@app.get("/venues/{venue_id}")
+def venue(venue_id: str) -> dict[str, Any]:
+    v = indoor.get_venue(venue_id)
+    if v is None:
+        raise HTTPException(404, "No such venue")
+    return v
+
+
+@app.post("/venues/{venue_id}/traces")
+def add_trace(venue_id: str, req: TraceReq) -> dict[str, Any]:
+    v = indoor.get_venue(venue_id)
+    if v is None:
+        raise HTTPException(404, "No such venue")
+    start = req.start
+    if start.node_id is None and (start.lat is None or start.lon is None):
+        raise HTTPException(422, "Trace must start at a known node or a lat/lon")
+    if start.node_id is not None and start.node_id not in v["nodes"]:
+        raise HTTPException(422, "Unknown start node")
+    if start.lat is not None and haversine(start.lat, start.lon, v["anchor"]["lat"], v["anchor"]["lon"]) > 300:
+        raise HTTPException(422, "Trace starts too far from the venue")
+    return indoor.ingest_trace(venue_id, req.model_dump())
+
+
+@app.get("/venues/{venue_id}/guide")
+def guide(venue_id: str, profile: ProfileId, to: str = Query(max_length=40),
+          from_node: str = Query(alias="from", max_length=40)) -> dict[str, Any]:
+    v = indoor.get_venue(venue_id)
+    if v is None:
+        raise HTTPException(404, "No such venue")
+    try:
+        return indoor.guide(v, profile, from_node, to)
+    except KeyError as exc:
+        raise HTTPException(422, f"Unknown {exc.args[0]} point") from exc
+
+
+@app.post("/venues/{venue_id}/obstacles/{obstacle_id}/clear")
+def clear_obstacle(venue_id: str, obstacle_id: str, reporter: str = Query("anon", max_length=64, pattern=r"^[A-Za-z0-9_-]+$")) -> dict[str, Any]:
+    o = indoor.clear_obstacle(venue_id, obstacle_id, reporter)
+    if o is None:
+        raise HTTPException(404, "No such obstacle")
+    return o

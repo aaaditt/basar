@@ -1,0 +1,161 @@
+"""Seed demo venues by replaying visitor traces through the real ingestion pipeline.
+
+These traces are SYNTHESIZED from OSM geometry (no one walked them); they stand in for
+the first smart-glasses recordings so the demo shows the network effect. Replace them
+with real recordings from the /indoor capture screen.
+
+Usage: uv run python -m app.seed_venues
+"""
+from __future__ import annotations
+
+import json
+import math
+
+from . import indoor
+from .cost import Context, Profile, load_cities
+from .graph_build import load
+from .router import CityGraph, bearing, compare, haversine
+
+STEP = 0.7
+SEED_REPORTERS = ("seed-visitor-1", "seed-visitor-2")
+
+
+def walk(dist_m: float, heading: float) -> dict:
+    return {"type": "walk", "steps": max(1, round(dist_m / STEP)), "heading_deg": round(heading % 360, 1)}
+
+
+def reset_seed_venues() -> None:
+    data = indoor._read()
+    keep = {k: v for k, v in data.items() if not v.get("seed")}
+    indoor._write(keep)
+
+
+def mark_seed(vid: str) -> None:
+    data = indoor._read()
+    data[vid]["seed"] = True
+    indoor._write(data)
+
+
+def business_bay_metro(cg: CityGraph) -> str:
+    """Street -> gates -> lift -> platform island that OSM only connects by stairs."""
+    city = load_cities()["dubai-downtown"]
+    pin = city["demo_points"]["Business Bay Metro"]
+    wc = Profile("wheelchair")
+    comp = cg.main_component(wc)
+    near = cg.nearest_nodes(pin["lat"], pin["lon"], k=200)
+    platform = next(n for n in near if n not in comp)            # the stairs-only island
+    pl = cg.G.nodes[platform]
+    street = min((n for n in near if n in comp),
+                 key=lambda n: haversine(pl["y"], pl["x"], cg.G.nodes[n]["y"], cg.G.nodes[n]["x"]))
+    st = cg.G.nodes[street]
+    total = haversine(st["y"], st["x"], pl["y"], pl["x"])
+    h = bearing(st["y"], st["x"], pl["y"], pl["x"])
+    v = indoor.create_venue("dubai-downtown", "Business Bay Metro Station", st["y"], st["x"])
+    indoor.ingest_trace(v["id"], {"reporter": SEED_REPORTERS[0], "start": {"lat": st["y"], "lon": st["x"]}, "events": [
+        {"type": "landmark", "kind": "entrance", "label": "Street entrance (Al Khail side)"},
+        walk(total * 0.35, h),
+        {"type": "landmark", "kind": "gate", "label": "Ticket gates, wide gate on the right"},
+        walk(total * 0.15, h + 90),
+        {"type": "landmark", "kind": "elevator", "label": "Station lift"},
+        {"type": "level", "delta": 1, "via": "elevator", "label": "Station lift"},
+        # the remaining displacement lands exactly on the platform island
+        *_walk_to(cg, v, st, pl, total * 0.35, h, total * 0.15, h + 90),
+        {"type": "landmark", "kind": "platform", "label": "Platform, doors open on the left"},
+    ]})
+    mark_seed(v["id"])
+    return v["id"]
+
+
+def _walk_to(cg, v, st, pl, d1, h1, d2, h2) -> list[dict]:
+    # position after the first two legs (in metres east/north of the street node)
+    x = d1 * math.sin(math.radians(h1)) + d2 * math.sin(math.radians(h2))
+    y = d1 * math.cos(math.radians(h1)) + d2 * math.cos(math.radians(h2))
+    tx, ty = indoor._xy({"lat": st["y"], "lon": st["x"]}, pl["y"], pl["x"])
+    dx, dy = tx - x, ty - y
+    return [walk(math.hypot(dx, dy), math.degrees(math.atan2(dx, dy)))]
+
+
+def dubai_mall(cg: CityGraph) -> str:
+    """The vision-doc scene: entrance -> lobby (temporary barrier) -> lift -> clinic."""
+    pin = load_cities()["dubai-downtown"]["demo_points"]["The Dubai Mall (Fashion Ave)"]
+    comp = cg.main_component(Profile("wheelchair"))
+    ent = next(n for n in cg.nearest_nodes(pin["lat"], pin["lon"], k=50) if n in comp)
+    e = cg.G.nodes[ent]
+    v = indoor.create_venue("dubai-downtown", "The Dubai Mall — Fashion Avenue entrance", e["y"], e["x"])
+    for i, drift in enumerate((0.0, 6.0)):  # second visitor's compass reads 6 degrees off
+        events = [
+            {"type": "landmark", "kind": "entrance", "label": "Fashion Avenue entrance"},
+            walk(18, 200 + drift),
+            {"type": "landmark", "kind": "desk", "label": "Concierge desk"},
+        ]
+        if i == 0:
+            events.append({"type": "obstacle", "kind": "barrier", "note": "temporary barrier across the lobby; pass on the left"})
+        events += [
+            walk(9, 290 + drift),
+            {"type": "landmark", "kind": "stairs", "label": "Main staircase"},
+            {"type": "level", "delta": 1, "via": "stairs", "label": "Main staircase"},
+            walk(12, 110 + drift),
+            {"type": "landmark", "kind": "destination", "label": "Clinic, level 1"},
+        ] if i == 0 else [
+            walk(22, 160 + drift),
+            {"type": "landmark", "kind": "elevator", "label": "Glass lift by the fountain"},
+            {"type": "level", "delta": 1, "via": "elevator", "label": "Glass lift by the fountain"},
+            walk(20, 290 + drift),
+            {"type": "landmark", "kind": "destination", "label": "Clinic, level 1"},
+            {"type": "landmark", "kind": "toilet", "label": "Accessible toilet"},
+        ]
+        start = {"lat": e["y"], "lon": e["x"]}
+        indoor.ingest_trace(v["id"], {"reporter": SEED_REPORTERS[i], "start": start, "events": events})
+    mark_seed(v["id"])
+    return v["id"]
+
+
+def rotes_rathaus(cg: CityGraph) -> str:
+    pin = load_cities()["berlin-mitte"]["demo_points"]["Rotes Rathaus"]
+    comp = cg.main_component(Profile("wheelchair"))
+    ent = next(n for n in cg.nearest_nodes(pin["lat"], pin["lon"], k=50) if n in comp)
+    e = cg.G.nodes[ent]
+    v = indoor.create_venue("berlin-mitte", "Rotes Rathaus — visitor entrance", e["y"], e["x"])
+    for i, drift in enumerate((0.0, -5.0)):
+        events = [
+            {"type": "landmark", "kind": "entrance", "label": "Visitor entrance (step-free, side door)"},
+            walk(14, 150 + drift),
+            {"type": "landmark", "kind": "desk", "label": "Reception"},
+            walk(11, 240 + drift),
+            {"type": "landmark", "kind": "elevator", "label": "Lift"},
+            {"type": "level", "delta": 1, "via": "elevator", "label": "Lift"},
+            walk(16, 330 + drift),
+            {"type": "landmark", "kind": "destination", "label": "Citizens' service office"},
+        ]
+        if i == 1:
+            events.insert(3, {"type": "obstacle", "kind": "wet_floor", "note": "freshly mopped near reception"})
+        indoor.ingest_trace(v["id"], {"reporter": SEED_REPORTERS[i], "start": {"lat": e["y"], "lon": e["x"]}, "events": events})
+    mark_seed(v["id"])
+    return v["id"]
+
+
+def main() -> None:
+    reset_seed_venues()
+    dxb = CityGraph("dubai-downtown", load("dubai-downtown"))
+    ber = CityGraph("berlin-mitte", load("berlin-mitte"))
+
+    # Before: what OSM alone gives a wheelchair user leaving Business Bay Metro.
+    pts = load_cities()["dubai-downtown"]["demo_points"]
+    o, d = pts["Business Bay Metro"], pts["Dubai Opera"]
+    wc = Profile("wheelchair", Context(temperature_c=38))
+    before = dxb.route((o["lat"], o["lon"]), (d["lat"], d["lon"]), wc)
+
+    ids = [business_bay_metro(dxb), dubai_mall(dxb), rotes_rathaus(ber)]
+    dxb.set_indoor([indoor.export_graph(indoor.get_venue(i)) for i in ids[:2]], sig="seed")
+    after = dxb.route((o["lat"], o["lon"]), (d["lat"], d["lon"]), wc)
+
+    for v in indoor.list_venues():
+        print(json.dumps({k: v[k] for k in ("name", "nodes", "edges", "traces", "levels", "active_obstacles", "has_step_free_vertical")}))
+    print(f"\nBusiness Bay Metro -> Dubai Opera (wheelchair)")
+    print(f"  before indoor memory: start snapped {before.origin_snap_m} m away from the platform; ease {before.ease_score}")
+    print(f"  after:                start snapped {after.origin_snap_m} m; ease {after.ease_score}; "
+          f"elevator steps: {[s['text'] for s in after.steps if s['instruction'].startswith('Take the elevator')]}")
+
+
+if __name__ == "__main__":
+    main()

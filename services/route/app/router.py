@@ -81,6 +81,56 @@ class CityGraph:
         self.edge_reports: dict[tuple[Any, Any], list[dict[str, Any]]] = defaultdict(list)
         self._reports_version = 0
         self._components: dict[tuple[str, int], set[Any]] = {}
+        self._indoor_sig: Any = None
+        self._indoor_nodes: set[Any] = set()
+
+    def _reindex(self) -> None:
+        self._ids = list(self.G.nodes)
+        self._lat = np.array([self.G.nodes[n]["y"] for n in self._ids])
+        self._lon = np.array([self.G.nodes[n]["x"] for n in self._ids])
+
+    # -- crowdsourced indoor venues ----------------------------------------------------
+    LINK_LIMIT_M = 35.0
+
+    def set_indoor(self, exported: list[dict[str, Any]], sig: Any) -> None:
+        """Splice recorded venue graphs (see indoor.export_graph) into the walk graph.
+
+        Venue nodes carry OSM-style tags, so profiles, scores, bundles and the offline
+        router treat a recorded elevator exactly like a mapped one. Entrances/platforms
+        are linked to the nearest street node.
+        """
+        if sig == self._indoor_sig:
+            return
+        self.G.remove_nodes_from(self._indoor_nodes)
+        for n in self._indoor_nodes:
+            self.node_reports.pop(n, None)
+        self._indoor_nodes = set()
+        self._reindex()  # outdoor-only index for linking
+
+        links: list[tuple[Any, Any, float]] = []
+        for ex in exported:
+            for n in ex["nodes"]:
+                if n["link"]:
+                    out = self.nearest_nodes(n["lat"], n["lon"])[0]
+                    d = haversine(n["lat"], n["lon"], self.G.nodes[out]["y"], self.G.nodes[out]["x"])
+                    if d <= self.LINK_LIMIT_M:
+                        links.append((n["id"], out, max(d, 1.0)))
+        for ex in exported:
+            for n in ex["nodes"]:
+                self.G.add_node(n["id"], y=n["lat"], x=n["lon"], **n["tags"])
+                self._indoor_nodes.add(n["id"])
+            for e in ex["edges"]:
+                self.G.add_edge(e["u"], e["v"], length=e["length"], **e["tags"])
+                self.G.add_edge(e["v"], e["u"], length=e["length"], **e["tags"])
+            for r in ex["reports"]:
+                self.node_reports[r["node"]].append(r)
+        for a, b, d in links:
+            tags = {"highway": "footway", "pathwise:link": "yes"}
+            self.G.add_edge(a, b, length=d, **tags)
+            self.G.add_edge(b, a, length=d, **tags)
+        self._reindex()
+        self._components.clear()
+        self._indoor_sig = sig
 
     # -- spatial helpers -----------------------------------------------------------
     def nearest_nodes(self, lat: float, lon: float, k: int = 1) -> list[Any]:
@@ -111,8 +161,7 @@ class CityGraph:
             return
         self._reports_version = sig
         self._components.clear()
-        self.node_reports.clear()
-        self.edge_reports.clear()
+        self.edge_reports.clear()  # node_reports belong to indoor venues (set_indoor)
         for rep in reports:
             if rep.get("city") != self.city_id:
                 continue
@@ -397,7 +446,11 @@ def _steps(G: nx.MultiDiGraph, segments: list[dict[str, Any]]) -> list[dict[str,
                 cur = {"instruction": word.capitalize(), "name": seg["name"], "distance_m": 0.0, "notes": []}
         cur["distance_m"] += seg["length"]
         node = G.nodes[seg["v"]]
-        if "crossing" in tag_values(node, "highway"):
+        if "elevator" in tag_values(node, "highway") and "elevator" not in tag_values(G.nodes[seg["u"]], "highway"):
+            steps.append(cur)
+            cur = {"instruction": f"Take the elevator ({_name(node) or 'recorded by visitors'})", "name": seg["name"], "distance_m": 0.0,
+                   "notes": [h.label for h in seg["node_hits"] if h.rule_id != "elevator"], "lat": node["y"], "lon": node["x"]}
+        elif "crossing" in tag_values(node, "highway"):
             feats = [h.label for h in seg["node_hits"]]
             steps.append(cur)
             cur = {"instruction": "Cross the street", "name": seg["name"], "distance_m": 0.0,
@@ -408,13 +461,14 @@ def _steps(G: nx.MultiDiGraph, segments: list[dict[str, Any]]) -> list[dict[str,
     out: list[dict[str, Any]] = []
     for st in steps:
         # Micro-steps (< 12 m) are noise for voice guidance: fold them into the previous one.
-        if st["instruction"] != "Cross the street" and st["distance_m"] < 12 and out and out[-1]["instruction"] != "Cross the street":
+        special = st["instruction"] == "Cross the street" or st["instruction"].startswith("Take the elevator")
+        if not special and st["distance_m"] < 12 and out and not (out[-1]["instruction"] == "Cross the street" or out[-1]["instruction"].startswith("Take the elevator")):
             out[-1]["distance_m"] += st["distance_m"]
             out[-1]["text"] = None
             continue
         st["distance_m"] = round(st["distance_m"])
         text = st["instruction"]
-        if st["instruction"] == "Cross the street":
+        if special:
             text += (" (" + ", ".join(st["notes"]) + ")") if st["notes"] else ""
         else:
             if st["name"]:
