@@ -267,7 +267,7 @@ export default function RouteLab() {
                 <p className="mt-4 text-base leading-snug">{result.comparison.summary}</p>
                 <table className="mt-4 w-full text-sm">
                   <caption className="sr-only">Least-resistance route compared with shortest route</caption>
-                  <thead><tr className="text-left text-slate-400"><th className="font-normal" /><th className="font-normal">Easiest</th><th className="font-normal">Shortest</th></tr></thead>
+                  <thead><tr className="text-left text-slate-400"><th className="font-normal"><span className="sr-only">Measure</span></th><th className="font-normal">Easiest</th><th className="font-normal">Shortest</th></tr></thead>
                   <tbody>
                     <tr><th className="py-1 text-left font-normal text-slate-400">Ease</th><td className="font-bold text-amber-300">{result.best.ease_score}</td><td>{result.shortest.blocked_by.length ? <span className="text-red-400">Impassable</span> : result.shortest.ease_score}</td></tr>
                     <tr><th className="py-1 text-left font-normal text-slate-400">ETA</th><td>{Math.round(result.best.eta_min)} min</td><td>{Math.round(result.shortest.eta_min)} min</td></tr>
@@ -369,7 +369,7 @@ function Ledger({ title, items }: { title: string; items: { id: string; label: s
   const tone = (k: string) => (k === "good" ? "text-emerald-300" : k === "uncertain" ? "text-sky-300" : "text-orange-300");
   return (
     <div className="mt-4">
-      <h3 className="mb-1.5 text-xs font-bold uppercase tracking-wider text-slate-400">{title}</h3>
+      <h2 className="mb-1.5 text-xs font-bold uppercase tracking-wider text-slate-400">{title}</h2>
       <ul className="space-y-1 text-sm">
         {items.slice(0, 8).map((it) => (
           <li key={it.prefix + it.id} className="flex gap-2">

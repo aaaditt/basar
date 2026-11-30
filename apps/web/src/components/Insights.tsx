@@ -18,7 +18,7 @@ function Tile({ value, label, note }: { value: string; label: string; note?: str
     <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
       <div className="text-2xl font-bold tabular-nums">{value}</div>
       <div className="text-xs text-slate-400">{label}</div>
-      {note && <div className="mt-1 text-[11px] text-slate-500">{note}</div>}
+      {note && <div className="mt-1 text-[11px] text-slate-400">{note}</div>}
     </div>
   );
 }

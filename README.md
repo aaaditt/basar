@@ -35,7 +35,7 @@ kerb or tactile data, metro platforms OSM only reaches by stairs).
 Atkinson Hyperlegible (designed by the Braille Institute) throughout, a dark high-contrast UI,
 3 px focus rings, `aria-live` announcements, every map paired with a text equivalent (steps,
 ledger, fix list), spoken briefings, voice input, reduced-motion support, and no information
-carried by colour alone.
+carried by colour alone. **axe-core: 0 violations on all four pages** (production build).
 
 ## How it's built
 ```

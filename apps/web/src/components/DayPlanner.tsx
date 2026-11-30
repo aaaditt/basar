@@ -224,7 +224,7 @@ export default function DayPlanner() {
           <section aria-label="Your itinerary" aria-live="polite">
             <div className="mb-2 flex items-baseline justify-between">
               <h2 className="text-sm font-bold uppercase tracking-wider text-slate-400">{tomorrow ? "Tomorrow" : "Today"} · {itinerary.length} trips</h2>
-              <span className="text-xs text-slate-500">parsed by {plan?.source === "claude" ? "Claude" : "on-device rules"}</span>
+              <span className="text-xs text-slate-400">parsed by {plan?.source === "claude" ? "Claude" : "on-device rules"}</span>
             </div>
             <ol className="relative space-y-3 border-l-2 border-slate-800 pl-5">
               <li className="text-sm text-slate-400"><span className="absolute -left-[7px] mt-1.5 h-3 w-3 rounded-full bg-green-500" />Start at <b className="text-slate-200">{startPlace}</b></li>
@@ -238,7 +238,7 @@ export default function DayPlanner() {
                   <p className="text-sm">→ <b>{l.to}</b>{l.arrive_by_min !== null && <> by {fmt(l.arrive_by_min)}</>} · {l.eta_min} min trip · stay {l.stay_min} min</p>
                   {l.late_by_min > 0 && <p className="mt-1 text-sm font-bold text-red-300">⚠ Too tight: you&apos;d arrive {l.late_by_min} min late. Shorten the previous stop or move this one.</p>}
                   <p className="mt-1 text-xs text-slate-400">{l.summary}</p>
-                  <p className="mt-1 text-xs text-slate-500">Buffer {l.buffer_min} min: {l.buffer_reasons.join("; ")}</p>
+                  <p className="mt-1 text-xs text-slate-400">Buffer {l.buffer_min} min: {l.buffer_reasons.join("; ")}</p>
                 </li>
               ))}
             </ol>

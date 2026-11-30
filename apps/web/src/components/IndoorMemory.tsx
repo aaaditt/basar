@@ -396,7 +396,7 @@ export default function IndoorMemory() {
               ))}
             </div>
             <div className="h-full p-4 pt-16"><FloorPlan venue={venue} level={level} path={guide?.path} live={live} /></div>
-            <p className="absolute bottom-3 left-4 text-xs text-slate-500">Dashed paths: seen once · solid: confirmed by several visitors · red ring: live obstacle · ·N = times confirmed</p>
+            <p className="absolute bottom-3 left-4 text-xs text-slate-400">Dashed paths: seen once · solid: confirmed by several visitors · red ring: live obstacle · ·N = times confirmed</p>
           </>
         ) : (
           <div className="flex h-full items-center justify-center p-8 text-center text-slate-400">Pick a venue to see its crowdsourced floor plan.</div>
