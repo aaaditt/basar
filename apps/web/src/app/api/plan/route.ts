@@ -25,16 +25,35 @@ async function getCities(): Promise<Record<string, City>> {
   return citiesCache.data;
 }
 
-// Per-IP fixed-window limit on model calls. In-memory is fine for a single demo
-// instance; a deployment needs auth + a shared store (and a gateway spend cap).
-const WINDOW_MS = 60_000, MAX_CALLS = 8;
+// Model-call limits: per trusted IP, plus a global cap that rotating IPs/headers can't
+// bypass. In-memory is fine for a single demo instance; a deployment needs auth, a
+// shared store and an AI Gateway spend cap.
+const WINDOW_MS = 60_000, PER_IP = 8, GLOBAL = 60, MAX_TRACKED = 5_000;
 const hits = new Map<string, { start: number; n: number }>();
+let globalWindow = { start: 0, n: 0 };
+
+/** Client IP from headers the platform controls, never the spoofable left-most XFF entry. */
+function trustedIp(req: Request): string {
+  const real = req.headers.get("x-real-ip")?.trim();          // set by Vercel / most proxies
+  if (real) return real;
+  const xff = req.headers.get("x-forwarded-for")?.split(",").map((s) => s.trim()).filter(Boolean);
+  return xff?.at(-1) ?? "local";                               // right-most = added by our proxy
+}
+
 function allowModelCall(ip: string): boolean {
   const now = Date.now();
+  if (now - globalWindow.start > WINDOW_MS) globalWindow = { start: now, n: 0 };
+  if (globalWindow.n >= GLOBAL) return false;
+
+  if (hits.size >= MAX_TRACKED) {
+    for (const [k, h] of hits) if (now - h.start > WINDOW_MS) hits.delete(k);
+    if (hits.size >= MAX_TRACKED) return false;               // still full: fail closed (rule parser answers)
+  }
   const h = hits.get(ip);
-  if (!h || now - h.start > WINDOW_MS) { hits.set(ip, { start: now, n: 1 }); return true; }
-  h.n += 1;
-  return h.n <= MAX_CALLS;
+  if (!h || now - h.start > WINDOW_MS) hits.set(ip, { start: now, n: 1 });
+  else if (++h.n > PER_IP) return false;
+  globalWindow.n += 1;
+  return true;
 }
 
 export async function POST(req: Request) {
@@ -48,8 +67,7 @@ export async function POST(req: Request) {
   const places = Object.keys(city.demo_points);
   const aliases = city.aliases ?? {};
 
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
-  if (hasModel() && allowModelCall(ip)) {
+  if (hasModel() && allowModelCall(trustedIp(req))) {
     try {
       const Place = z.enum(places as [string, ...string[]]);
       const { output } = await generateText({
