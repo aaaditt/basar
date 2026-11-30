@@ -81,7 +81,10 @@ def _city(city_id: str) -> CityGraph:
     except FileNotFoundError as exc:
         raise HTTPException(503, str(exc)) from exc
     venues = [indoor.get_venue(v["id"]) for v in indoor.list_venues(city_id)]
-    cg.set_indoor([indoor.export_graph(v) for v in venues if v and v["nodes"]], (indoor.version(), len(venues)))
+    # The signature includes the live obstacle set, so obstacles that expire by TTL
+    # (no file write) still refresh the routing graph.
+    sig = (indoor.version(), tuple(sorted((v["id"], o["id"], o["confirmations"]) for v in venues if v for o in v["obstacles"])))
+    cg.set_indoor([indoor.export_graph(v) for v in venues if v and v["nodes"]], sig)
     cg.set_reports(reports.active(city_id))
     return cg
 
@@ -105,6 +108,32 @@ def _route_pair(cg: CityGraph, prof: Profile, o: Point, d: Point) -> dict[str, A
         raise HTTPException(422, str(exc)) from exc
     shortest = cg.route((o.lat, o.lon), (d.lat, d.lon), prof, shortest=True)
     return {"best": best.to_json(), "shortest": shortest.to_json(), "comparison": compare(best, shortest), "_nodes": best.nodes}
+
+
+# --------------------------------------------------------------------------- write rate limit
+
+_WRITE_WINDOW_S, _WRITE_MAX = 60.0, 30
+_writes: dict[str, list[float]] = {}
+
+
+def _limit_writes(request: Request) -> None:
+    """Per-client cap on crowdsourced writes (reports, traces, votes, venues).
+
+    Keyed on the socket peer, which a client can't forge with headers. Reporter names
+    are still self-asserted: a real deployment must bind contributions to authenticated
+    devices before votes can be trusted.
+    """
+    import time as _t
+    host = request.client.host if request.client else "unknown"
+    now = _t.time()
+    recent = [t for t in _writes.get(host, []) if now - t < _WRITE_WINDOW_S]
+    if len(recent) >= _WRITE_MAX:
+        raise HTTPException(429, "Too many contributions; try again in a minute")
+    recent.append(now)
+    _writes[host] = recent
+    if len(_writes) > 10_000:
+        for k in [k for k, v in _writes.items() if not v or now - v[-1] > _WRITE_WINDOW_S]:
+            _writes.pop(k, None)
 
 
 # --------------------------------------------------------------------------- endpoints
@@ -185,38 +214,40 @@ def bundle(req: BundleReq) -> dict[str, Any]:
     near = []
     for v in indoor.list_venues(req.city):
         if any(haversine(v["anchor"]["lat"], v["anchor"]["lon"], p.lat, p.lon) <= req.padding_m + 300 for p in req.stops):
-            near.append(indoor.get_venue(v["id"]))
+            near.append(indoor.public(indoor.get_venue(v["id"])))
     return {
         "city": req.city, "profile": req.profile, "context": ctx.__dict__,
         "legs": legs,
         "venues": near,
         "graph": {"nodes": nodes, "edges": edges},
-        "reports": reports.active(req.city),
+        "reports": [reports.public(r) for r in reports.active(req.city)],
         "weights": load_weights(),
     }
 
 
 @app.get("/reports")
 def list_reports(city: str | None = None) -> list[dict[str, Any]]:
-    return reports.active(city)
+    return [reports.public(r) for r in reports.active(city)]
 
 
 @app.post("/reports")
-def add_report(req: ReportReq) -> dict[str, Any]:
+def add_report(req: ReportReq, request: Request) -> dict[str, Any]:
+    _limit_writes(request)
     city = load_cities().get(req.city)
     if city is None:
         raise HTTPException(404, "Unknown city")
     if haversine(req.lat, req.lon, city["center"]["lat"], city["center"]["lon"]) > city["radius_m"] * 1.2:
         raise HTTPException(422, "Report is outside the mapped area for this city")
-    return reports.add(req.city, req.lat, req.lon, req.kind, req.note, req.reporter)
+    return reports.public(reports.add(req.city, req.lat, req.lon, req.kind, req.note, req.reporter))
 
 
 @app.post("/reports/{report_id}/clear")
-def clear_report(report_id: str, reporter: str = Query("anon", max_length=64, pattern=r"^[A-Za-z0-9_-]+$")) -> dict[str, Any]:
+def clear_report(report_id: str, request: Request, reporter: str = Query("anon", max_length=64, pattern=r"^[A-Za-z0-9_-]+$")) -> dict[str, Any]:
+    _limit_writes(request)
     rep = reports.vote_clear(report_id, reporter)
     if rep is None:
         raise HTTPException(404, "No such report")
-    return rep
+    return reports.public(rep)
 
 
 # --------------------------------------------------------------------------- indoor memory
@@ -236,7 +267,6 @@ class LandmarkEv(BaseModel):
     type: Literal["landmark"]
     kind: indoor.LandmarkKind
     label: str | None = Label
-    link_outdoor: bool = False
 
 
 class LevelEv(BaseModel):
@@ -287,7 +317,8 @@ def venues(city: str | None = None) -> list[dict[str, Any]]:
 
 
 @app.post("/venues")
-def create_venue(req: VenueReq) -> dict[str, Any]:
+def create_venue(req: VenueReq, request: Request) -> dict[str, Any]:
+    _limit_writes(request)
     city = load_cities().get(req.city)
     if city is None:
         raise HTTPException(404, "Unknown city")
@@ -301,11 +332,12 @@ def venue(venue_id: str) -> dict[str, Any]:
     v = indoor.get_venue(venue_id)
     if v is None:
         raise HTTPException(404, "No such venue")
-    return v
+    return indoor.public(v)
 
 
 @app.post("/venues/{venue_id}/traces")
-def add_trace(venue_id: str, req: TraceReq) -> dict[str, Any]:
+def add_trace(venue_id: str, req: TraceReq, request: Request) -> dict[str, Any]:
+    _limit_writes(request)
     v = indoor.get_venue(venue_id)
     if v is None:
         raise HTTPException(404, "No such venue")
@@ -316,7 +348,10 @@ def add_trace(venue_id: str, req: TraceReq) -> dict[str, Any]:
         raise HTTPException(422, "Unknown start node")
     if start.lat is not None and haversine(start.lat, start.lon, v["anchor"]["lat"], v["anchor"]["lon"]) > 300:
         raise HTTPException(422, "Trace starts too far from the venue")
-    return indoor.ingest_trace(venue_id, req.model_dump())
+    try:
+        return indoor.ingest_trace(venue_id, req.model_dump())
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 @app.get("/venues/{venue_id}/guide")
@@ -332,8 +367,9 @@ def guide(venue_id: str, profile: ProfileId, to: str = Query(max_length=40),
 
 
 @app.post("/venues/{venue_id}/obstacles/{obstacle_id}/clear")
-def clear_obstacle(venue_id: str, obstacle_id: str, reporter: str = Query("anon", max_length=64, pattern=r"^[A-Za-z0-9_-]+$")) -> dict[str, Any]:
+def clear_obstacle(venue_id: str, obstacle_id: str, request: Request, reporter: str = Query("anon", max_length=64, pattern=r"^[A-Za-z0-9_-]+$")) -> dict[str, Any]:
+    _limit_writes(request)
     o = indoor.clear_obstacle(venue_id, obstacle_id, reporter)
     if o is None:
         raise HTTPException(404, "No such obstacle")
-    return o
+    return {k: val for k, val in o.items() if k not in ("reporters", "clear_voters")}

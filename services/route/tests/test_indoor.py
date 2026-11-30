@@ -136,3 +136,70 @@ def test_trace_api_validation():
     huge = {**ok, "events": [{"type": "walk", "steps": 10_000, "heading_deg": 0}]}
     assert client.post(f"/venues/{v['id']}/traces", json=huge).status_code == 422
     assert client.post("/venues", json={"city": "berlin-mitte", "name": "x", "lat": 25.2, "lon": 55.27}).status_code == 422
+
+
+# ---------------------------------------------------------------- security regressions
+
+def test_wormhole_connector_is_rejected():
+    # Mark a lift, walk 150 m away, then claim to ride "that" lift up: must not create a
+    # 5 m edge spanning 150 m. The connector is placed where the walker really is.
+    v = indoor.create_venue("test", "Mall", LAT, LON)
+    indoor.ingest_trace(v["id"], {"start": {"lat": LAT, "lon": LON}, "events": [
+        {"type": "landmark", "kind": "entrance"},
+        {"type": "walk", "steps": 5, "heading_deg": 0},
+        {"type": "landmark", "kind": "elevator"},
+        {"type": "walk", "steps": 214, "heading_deg": 90},
+        {"type": "level", "delta": 1, "via": "elevator"},
+    ]})
+    v = indoor.get_venue(v["id"])
+    for e in v["edges"]:
+        if e["kind"] == "elevator":
+            a, b = v["nodes"][e["u"]], v["nodes"][e["v"]]
+            assert abs(a["x"] - b["x"]) < 1 and abs(a["y"] - b["y"]) < 1
+
+
+def test_trace_cannot_leave_venue_radius():
+    v = indoor.create_venue("test", "Mall", LAT, LON)
+    with pytest.raises(ValueError):
+        indoor.ingest_trace(v["id"], {"start": {"lat": LAT, "lon": LON}, "events": [
+            {"type": "walk", "steps": 500, "heading_deg": 0},
+            {"type": "landmark", "kind": "entrance"},
+        ]})
+
+
+def test_export_drops_edges_shorter_than_their_span():
+    v = indoor.create_venue("test", "Mall", LAT, LON)
+    indoor.ingest_trace(v["id"], lobby_trace())
+    data = indoor._read()
+    data[v["id"]]["edges"][0]["dist_m"] = 0.5  # tampered store: 14 m span claimed as 0.5 m
+    indoor._write(data)
+    ex = indoor.export_graph(indoor.get_venue(v["id"]))
+    assert len(ex["edges"]) == 3
+
+
+def test_api_hides_reporter_identities_and_link_flag_is_server_side():
+    from app.main import app
+    client = TestClient(app)
+    v = indoor.create_venue("berlin-mitte", "Rathaus", 52.5186, 13.4083)
+    r = client.post(f"/venues/{v['id']}/traces", json={"reporter": "alice", "start": {"lat": 52.5186, "lon": 13.4083}, "events": [
+        {"type": "landmark", "kind": "desk", "link_outdoor": True},
+        {"type": "obstacle", "kind": "wet_floor"},
+    ]})
+    assert r.status_code == 200
+    full = client.get(f"/venues/{v['id']}").json()
+    assert "alice" not in str(full)
+    assert all(not n["link_outdoor"] for n in full["nodes"].values())  # a desk never links to the street
+
+
+def test_expired_obstacle_leaves_routing_graph(monkeypatch):
+    import time as _t
+    from app.main import _city
+    v = indoor.create_venue("berlin-mitte", "Rathaus", 52.5186, 13.4083)
+    indoor.ingest_trace(v["id"], {"start": {"lat": 52.5186, "lon": 13.4083}, "events": [
+        {"type": "landmark", "kind": "entrance"}, {"type": "obstacle", "kind": "wet_floor"}]})
+    cg = _city("berlin-mitte")
+    assert any(str(k).startswith("in:") and reps for k, reps in cg.node_reports.items())
+    real = _t.time
+    monkeypatch.setattr(indoor.time, "time", lambda: real() + 3 * 3600)  # wet floor TTL is 2 h
+    cg = _city("berlin-mitte")
+    assert not any(str(k).startswith("in:") and reps for k, reps in cg.node_reports.items())

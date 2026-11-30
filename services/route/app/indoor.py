@@ -29,6 +29,9 @@ STORE = Path(__file__).resolve().parents[1] / "data" / "venues.json"
 MERGE_M = 4.0
 DEFAULT_STEP_M = 0.7
 CONNECTOR_M = 5.0
+MAX_RADIUS_M = 300.0         # every landmark must lie within this distance of the venue anchor
+MAX_CONNECTOR_SPAN_M = 10.0  # a lift/stair links points stacked (almost) vertically
+CLEAR_MARGIN = 1             # clear votes must exceed confirmations by this many
 _lock = threading.Lock()
 
 LandmarkKind = Literal[
@@ -85,6 +88,12 @@ def list_venues(city: str | None = None) -> list[dict[str, Any]]:
     return out
 
 
+def public(v: dict[str, Any]) -> dict[str, Any]:
+    """Venue for API responses: no reporter / voter identities."""
+    hidden = {"reporters", "clear_voters"}
+    return {**v, "obstacles": [{k: val for k, val in o.items() if k not in hidden} for o in v["obstacles"]]}
+
+
 def get_venue(venue_id: str) -> dict[str, Any] | None:
     with _lock:
         v = _read().get(venue_id)
@@ -107,7 +116,7 @@ def create_venue(city: str, name: str, lat: float, lon: float) -> dict[str, Any]
 def active_obstacles(v: dict[str, Any], now: float | None = None) -> list[dict[str, Any]]:
     now = now or time.time()
     return [o for o in v["obstacles"]
-            if now < o["last_confirmed"] + o["ttl_s"] and o.get("cleared_votes", 0) <= o["confirmations"]]
+            if now < o["last_confirmed"] + o["ttl_s"] and o.get("cleared_votes", 0) < o["confirmations"] + CLEAR_MARGIN]
 
 
 def clear_obstacle(venue_id: str, obstacle_id: str, reporter: str) -> dict[str, Any] | None:
@@ -156,8 +165,10 @@ def ingest_trace(venue_id: str, trace: dict[str, Any]) -> dict[str, Any]:
         walked = 0.0
         pending_edge_kind = "walk"
 
-        def place(kind: str, label: str | None, link: bool = False) -> str:
+        def place(kind: str, label: str | None) -> str:
             nonlocal x, y, prev, walked, pending_edge_kind
+            if math.hypot(x, y) > MAX_RADIUS_M:
+                raise ValueError(f"Trace leaves the venue (more than {MAX_RADIUS_M:.0f} m from its entrance)")
             # Merge with a known landmark of the same kind/level nearby; otherwise create.
             best, best_d = None, MERGE_M
             for n in nodes.values():
@@ -181,7 +192,7 @@ def ingest_trace(venue_id: str, trace: dict[str, Any]) -> dict[str, Any]:
                 nid = f"n{len(nodes) + 1}_{uuid.uuid4().hex[:4]}"
                 node = {"id": nid, "kind": kind, "label": label or kind.replace("_", " "), "level": level,
                         "x": x, "y": y, "seen": 1, "first_seen": now, "last_seen": now,
-                        "link_outdoor": link or kind in LINKABLE}
+                        "link_outdoor": kind in LINKABLE}  # server-decided, never client-supplied
                 nodes[nid] = node
                 summary["new_nodes"] += 1
             lat, lon = _latlon(v["anchor"], node["x"], node["y"])
@@ -189,6 +200,10 @@ def ingest_trace(venue_id: str, trace: dict[str, Any]) -> dict[str, Any]:
 
             if prev is not None and prev != node["id"]:
                 kind_e = pending_edge_kind
+                if kind_e != "walk":
+                    span = math.hypot(nodes[prev]["x"] - node["x"], nodes[prev]["y"] - node["y"])
+                    if span > MAX_CONNECTOR_SPAN_M:
+                        raise ValueError(f"{kind_e} would connect points {span:.0f} m apart horizontally")
                 if walked > 0:
                     dist = walked
                 elif kind_e != "walk":
@@ -216,10 +231,12 @@ def ingest_trace(venue_id: str, trace: dict[str, Any]) -> dict[str, Any]:
                 y += d * math.cos(h)
                 walked += d
             elif t == "landmark":
-                place(ev["kind"], ev.get("label"), bool(ev.get("link_outdoor")))
+                place(ev["kind"], ev.get("label"))
             elif t == "level":
                 via = ev["via"]
-                if prev is None or nodes[prev]["kind"] != via:
+                # Place the connector where the walker actually is; reusing one marked
+                # earlier (after walking away) would create a short "wormhole" edge.
+                if prev is None or nodes[prev]["kind"] != via or walked > 0:
                     place(via, ev.get("label"))  # connector on the current level
                 level += int(ev["delta"])
                 pending_edge_kind = via
@@ -285,8 +302,16 @@ def export_graph(v: dict[str, Any]) -> dict[str, Any]:
     """Venue as tagged nodes/edges + obstacle reports, ready to splice into a city graph."""
     nodes = [{"id": f"in:{v['id']}:{n['id']}", "lat": n["lat"], "lon": n["lon"], "tags": node_tags(n),
               "link": n.get("link_outdoor", False)} for n in v["nodes"].values()]
+    def plausible(e: dict[str, Any]) -> bool:
+        a, b = v["nodes"][e["u"]], v["nodes"][e["v"]]
+        span = math.hypot(a["x"] - b["x"], a["y"] - b["y"])
+        if e["kind"] != "walk":
+            return span <= MAX_CONNECTOR_SPAN_M
+        return e["dist_m"] >= span * 0.8 - 1.0  # a walked path can't be shorter than the straight line
+
     edges = [{"u": f"in:{v['id']}:{e['u']}", "v": f"in:{v['id']}:{e['v']}", "length": e["dist_m"],
-              "tags": {**EDGE_TAGS[e["kind"]], "name": v["name"], "pathwise:seen": e["seen"]}} for e in v["edges"]]
+              "tags": {**EDGE_TAGS[e["kind"]], "name": v["name"], "pathwise:seen": e["seen"]}}
+             for e in v["edges"] if plausible(e)]
     reports = [{"node": f"in:{v['id']}:{o['node']}", "kind": OBSTACLE_TO_REPORT.get(o["kind"], "other"),
                 "note": o["note"], "confirmations": o["confirmations"]} for o in active_obstacles(v)]
     return {"nodes": nodes, "edges": edges, "reports": reports}

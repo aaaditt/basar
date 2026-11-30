@@ -96,3 +96,8 @@ def vote_clear(report_id: str, reporter: str = "anon") -> dict[str, Any] | None:
                     _write(items)
                 return r
     return None
+
+
+def public(rep: dict[str, Any]) -> dict[str, Any]:
+    """Report for API responses: no reporter / voter identities."""
+    return {k: v for k, v in rep.items() if k not in ("reporters", "clear_voters")}
