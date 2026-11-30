@@ -260,7 +260,7 @@ export default function DayPlanner() {
           </section>
         )}
       </aside>
-      <main className="relative min-h-[50vh] flex-1">
+      <main className="relative min-h-[50vh] flex-1 overflow-hidden">
         {city && <RouteMap center={city.center} best={line.length ? line : undefined} markers={markers} />}
       </main>
     </div>

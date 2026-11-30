@@ -386,7 +386,7 @@ export default function IndoorMemory() {
         )}
       </aside>
 
-      <main className="relative min-h-[60vh] flex-1 border-t border-slate-800 lg:border-l lg:border-t-0">
+      <main className="relative min-h-[60vh] flex-1 overflow-hidden border-t border-slate-800 lg:border-l lg:border-t-0">
         {venue ? (
           <>
             <div className="absolute left-4 top-4 z-10 flex gap-2" role="tablist" aria-label="Level">

@@ -327,7 +327,7 @@ export default function RouteLab() {
         </section>
       </aside>
 
-      <main className="relative min-h-[50vh] flex-1">
+      <main className="relative min-h-[50vh] flex-1 overflow-hidden">
         {city && (
           <RouteMap center={city.center} best={shown?.geometry} shortest={result && !result.comparison.same_route ? result.shortest.geometry : undefined}
             markers={markers} onPick={pick ? onPick : undefined}

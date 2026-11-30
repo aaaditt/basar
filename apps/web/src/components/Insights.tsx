@@ -156,7 +156,7 @@ export default function Insights() {
         )}
       </aside>
 
-      <main className="relative min-h-[60vh] flex-1">
+      <main className="relative min-h-[60vh] flex-1 overflow-hidden">
         {city && <InsightsMap center={city.center} data={data} layer={layer} fixes={fixes} focus={focus} onFix={setFocus} />}
         <div className="absolute left-3 top-3 z-10 rounded-xl bg-white/95 p-3 text-xs text-[#0b0f19] shadow-lg">
           <div className="mb-2 flex gap-1" role="tablist" aria-label="Heatmap layer">
