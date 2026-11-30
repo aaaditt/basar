@@ -32,12 +32,21 @@ const WINDOW_MS = 60_000, PER_IP = 8, GLOBAL = 60, MAX_TRACKED = 5_000;
 const hits = new Map<string, { start: number; n: number }>();
 let globalWindow = { start: 0, n: 0 };
 
-/** Client IP from headers the platform controls, never the spoofable left-most XFF entry. */
+/**
+ * Client identity for per-IP limits. Proxy headers are only trusted when the deployment
+ * declares a proxy (TRUSTED_PROXY=vercel uses x-real-ip; TRUSTED_PROXY=xff:N takes the
+ * N-th entry from the right of X-Forwarded-For). With no declared proxy every caller
+ * shares one bucket, so spoofed headers gain nothing; the GLOBAL cap bounds spend either way.
+ */
 function trustedIp(req: Request): string {
-  const real = req.headers.get("x-real-ip")?.trim();          // set by Vercel / most proxies
-  if (real) return real;
-  const xff = req.headers.get("x-forwarded-for")?.split(",").map((s) => s.trim()).filter(Boolean);
-  return xff?.at(-1) ?? "local";                               // right-most = added by our proxy
+  const mode = process.env.TRUSTED_PROXY ?? "";
+  if (mode === "vercel") return req.headers.get("x-real-ip")?.trim() || "unknown";
+  const m = /^xff:(\d+)$/.exec(mode);
+  if (m) {
+    const hops = req.headers.get("x-forwarded-for")?.split(",").map((s) => s.trim()).filter(Boolean) ?? [];
+    return hops.at(-Number(m[1])) ?? "unknown";
+  }
+  return "direct";
 }
 
 function allowModelCall(ip: string): boolean {
