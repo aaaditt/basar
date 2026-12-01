@@ -6,7 +6,7 @@ low-vision and wheelchair users. It routes around barriers in the data, remember
 buildings that visitors have walked, plans your day around how long things *really* take you, and
 keeps working when the signal drops.
 
-**Track: Social good / Inclusion** · Team **Lancers**: Aadit & Abhishekh
+**Track: Social good / Inclusion** · Team: Aadit & Abhishekh
 
 **▶ [Demo video](docs/baseera-demo.mp4)** · **[Pitch deck (PDF)](pitch/Baseera-pitch.pdf)** · [PPTX](pitch/Baseera-pitch.pptx) · [Demo script & judge Q&A](docs/SUBMISSION.md)
 
