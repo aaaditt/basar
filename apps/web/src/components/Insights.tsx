@@ -61,7 +61,7 @@ export default function Insights() {
     <div className="flex h-dvh flex-col bg-[#0b0f19] text-slate-100 lg:flex-row">
       <aside className="flex w-full flex-col gap-5 overflow-y-auto p-5 lg:w-[460px] lg:shrink-0" aria-label="City accessibility insights">
         <header className="flex items-baseline justify-between">
-          <h1 className="text-2xl font-bold tracking-tight">Pathwise <span className="text-amber-400">Insights</span></h1>
+          <h1 className="text-2xl font-bold tracking-tight">Baseera <span className="text-amber-400">Insights</span></h1>
           <nav className="flex gap-3 text-sm text-slate-400">
             <Link href="/" className="hover:underline">Routes</Link><Link href="/plan" className="hover:underline">Planner</Link><Link href="/indoor" className="hover:underline">Indoors</Link>
           </nav>
@@ -140,7 +140,7 @@ export default function Insights() {
             {data!.survey.length > 0 && (
               <section aria-label="Survey targets">
                 <h2 className="mb-1 text-sm font-bold uppercase tracking-wider text-slate-400">Map these next</h2>
-                <p className="mb-2 text-xs text-slate-400">Areas with the most paths but the least data for this profile. An hour of OSM mapping, or a few Pathwise walks, helps most here.</p>
+                <p className="mb-2 text-xs text-slate-400">Areas with the most paths but the least data for this profile. An hour of OSM mapping, or a few Baseera walks, helps most here.</p>
                 <ul className="space-y-1 text-sm">
                   {data!.survey.slice(0, 4).map((v, i) => (
                     <li key={i} className="flex justify-between rounded-lg border border-slate-800 px-2 py-1.5">

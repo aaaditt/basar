@@ -48,7 +48,7 @@ def _overpass(query: str) -> dict[str, Any]:
     for url in OVERPASS_URLS:
         for attempt in range(2):
             try:
-                req = urllib.request.Request(url, data=body, headers={"User-Agent": "pathwise-hackathon/0.1"})
+                req = urllib.request.Request(url, data=body, headers={"User-Agent": "baseera-hackathon/0.1"})
                 with urllib.request.urlopen(req, timeout=300) as resp:
                     return json.loads(resp.read())
             except Exception as exc:  # network / 429 / 504: back off then try the mirror

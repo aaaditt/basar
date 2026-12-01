@@ -1,18 +1,18 @@
-# Pathwise: hackathon submission kit
+# Baseera: hackathon submission kit
 
 Everything needed to fill in the submission form and run the live demo.
-Recorded walkthrough (captioned, 2 min 10 s): [`docs/pathwise-demo.mp4`](pathwise-demo.mp4). Use it as the video upload, or as a fallback if the live demo misbehaves.
+Recorded walkthrough (captioned, 2 min 10 s): [`docs/baseera-demo.mp4`](baseera-demo.mp4). Use it as the video upload, or as a fallback if the live demo misbehaves.
 
 ---
 
 ## One-liner
-Pathwise is a smart-glasses navigation companion that takes blind, low-vision and wheelchair
+Baseera is a smart-glasses navigation companion that takes blind, low-vision and wheelchair
 users along the path of least resistance, remembers the inside of buildings visitors have
 walked, and plans their whole day so it keeps working without signal.
 
 ## Elevator pitch (≈60 words)
 Map apps give everyone the shortest route. For a wheelchair user, the shortest route in
-Berlin's Mitte often ends at a raised kerb or a staircase. Pathwise scores every street for
+Berlin's Mitte often ends at a raised kerb or a staircase. Baseera scores every street for
 each kind of traveller and explains its choice ("the shortest route is impassable; this one
 adds 1 minute"). It then carries that intelligence indoors, across a whole day, and offline.
 
@@ -32,7 +32,7 @@ guidance exactly where it matters most: inside stations and malls, and when the 
    (0–100)**, a **reason ledger** in plain English, a **realistic ETA**, and a **data-confidence**
    score, so the map can say when it doesn't know.
 2. **AI day planner.** Speak your schedule. Claude extracts the stops (a rule parser runs
-   on-device as fallback). Pathwise works out when to *leave*, with a buffer that grows for
+   on-device as fallback). Baseera works out when to *leave*, with a buffer that grows for
    demanding or poorly mapped routes, and speaks nudges through the glasses.
 3. **Whole day offline.** One tap downloads the day's street corridor, routes, reports,
    indoor venues and scoring model (~240 KB gzipped). A service worker makes the app load
@@ -105,12 +105,12 @@ guidance exactly where it matters most: inside stations and malls, and when the 
 
 **0:00 · The problem (Route Lab, Berlin)**
 "This is the route a map app gives you from Alexanderplatz to the Altes Museum. For a
-wheelchair user it's *impassable*: a raised kerb and a flight of steps. Pathwise finds one
+wheelchair user it's *impassable*: a raised kerb and a flight of steps. Baseera finds one
 that costs one extra minute, and tells you why." Point at the ease score, the ledger and the
 data confidence. Press **▶ Speak briefing**.
 
 **0:40 · Same model, different city (Dubai)**
-Switch to Downtown Dubai. "It's 38 °C. Pathwise prefers shade and air-conditioned links,
+Switch to Downtown Dubai. "It's 38 °C. Baseera prefers shade and air-conditioned links,
 and it's honest that Dubai's kerb data is thin: look at the confidence."
 
 **1:05 · Plan the day (/plan)**

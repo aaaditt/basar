@@ -1,5 +1,5 @@
 [project]
-name = "pathwise-route"
+name = "baseera-route"
 version = "0.1.0"
 description = "Least-resistance accessible routing service"
 requires-python = ">=3.11"

@@ -224,7 +224,7 @@ export default function IndoorMemory() {
     <div className="flex min-h-dvh flex-col bg-[#0b0f19] text-slate-100 lg:h-dvh lg:flex-row">
       <aside className="flex w-full flex-col gap-5 overflow-y-auto p-5 lg:w-[480px] lg:shrink-0" aria-label="Indoor memory">
         <header className="flex items-baseline justify-between gap-3">
-          <h1 className="text-2xl font-bold tracking-tight">Pathwise <span className="text-amber-400">Indoors</span>
+          <h1 className="text-2xl font-bold tracking-tight">Baseera <span className="text-amber-400">Indoors</span>
             {offline && <span className="ml-2 align-middle text-xs font-bold text-emerald-300">● offline: saved venues</span>}</h1>
           <nav className="flex gap-3 text-sm text-slate-400"><Link href="/" className="hover:underline">Routes</Link><Link href="/plan" className="hover:underline">Planner</Link><Link href="/insights" className="hover:underline">Insights</Link></nav>
         </header>

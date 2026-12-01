@@ -1,5 +1,5 @@
 /*
- * Pathwise service worker: the app opens with no connection at all.
+ * Baseera service worker: the app opens with no connection at all.
  *
  *   pages (/, /plan, /indoor)  network-first, cached copy when offline
  *   /_next/static/*            cache-first (content-hashed, immutable)
@@ -9,7 +9,7 @@
  * When a page is cached, the scripts and styles it references are cached with it, so
  * every page works offline even if the user never opened it while online.
  */
-const VERSION = "pathwise-v1";
+const VERSION = "baseera-v1";
 const PAGES = `${VERSION}-pages`, STATIC = `${VERSION}-static`, TILES = `${VERSION}-tiles`;
 const SHELL = ["/", "/plan", "/indoor", "/insights", "/maplibre/maplibre-gl-worker.mjs", "/manifest.webmanifest", "/icon.svg"];
 const TILE_HOSTS = ["tiles.openfreemap.org"];

@@ -28,7 +28,7 @@ const pyMod = (a: number, n: number) => ((a % n) + n) % n;
 const pyRound = (x: number) => (Math.abs(x % 1) === 0.5 ? 2 * Math.round(x / 2) : Math.round(x));
 
 function nodeTags(n: VenueNode): Tags {
-  const t: Tags = { indoor: "yes", name: n.label, level: String(n.level), "pathwise:kind": n.kind };
+  const t: Tags = { indoor: "yes", name: n.label, level: String(n.level), "baseera:kind": n.kind };
   if (n.kind === "elevator") t.highway = "elevator";
   if (n.kind === "entrance" || n.kind === "exit") t.entrance = "yes";
   return t;

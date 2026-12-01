@@ -7,11 +7,11 @@ import ServiceWorker from "@/components/ServiceWorker";
 const atkinson = Atkinson_Hyperlegible({ variable: "--font-atkinson", subsets: ["latin"], weight: ["400", "700"] });
 
 export const metadata: Metadata = {
-  title: "Pathwise — least-resistance navigation",
+  title: "Baseera — least-resistance navigation",
   description: "Accessible routing, crowdsourced indoor memory and offline day planning for blind, low-vision and wheelchair users.",
-  applicationName: "Pathwise",
+  applicationName: "Baseera",
   icons: { icon: "/icon.svg", apple: "/icon-192.png" },
-  appleWebApp: { capable: true, title: "Pathwise", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "Baseera", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = { themeColor: "#0b0f19", width: "device-width", initialScale: 1 };

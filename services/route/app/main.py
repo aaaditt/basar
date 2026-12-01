@@ -1,4 +1,4 @@
-"""Pathwise routing API."""
+"""Baseera routing API."""
 from __future__ import annotations
 
 from functools import lru_cache
@@ -17,7 +17,7 @@ from .graph_build import load as load_graph
 from .graph_build import tag_stats
 from .router import CityGraph, NoRoute, all_profiles, compare, haversine
 
-app = FastAPI(title="Pathwise routing", version="0.1.0")
+app = FastAPI(title="Baseera routing", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 app.add_middleware(GZipMiddleware, minimum_size=2000)
 

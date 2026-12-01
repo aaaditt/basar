@@ -290,7 +290,7 @@ OBSTACLE_TO_REPORT = {"barrier": "indoor_barrier", "construction": "indoor_barri
 
 
 def node_tags(n: dict[str, Any]) -> dict[str, Any]:
-    tags: dict[str, Any] = {"indoor": "yes", "name": n["label"], "level": str(n["level"]), "pathwise:kind": n["kind"]}
+    tags: dict[str, Any] = {"indoor": "yes", "name": n["label"], "level": str(n["level"]), "baseera:kind": n["kind"]}
     if n["kind"] == "elevator":
         tags["highway"] = "elevator"
     if n["kind"] in ("entrance", "exit"):
@@ -312,7 +312,7 @@ def export_graph(v: dict[str, Any]) -> dict[str, Any]:
     nodes = [{"id": f"in:{v['id']}:{n['id']}", "lat": n["lat"], "lon": n["lon"], "tags": node_tags(n),
               "link": n.get("link_outdoor", False)} for n in v["nodes"].values()]
     edges = [{"u": f"in:{v['id']}:{e['u']}", "v": f"in:{v['id']}:{e['v']}", "length": e["dist_m"],
-              "tags": {**EDGE_TAGS[e["kind"]], "name": v["name"], "pathwise:seen": e["seen"]}}
+              "tags": {**EDGE_TAGS[e["kind"]], "name": v["name"], "baseera:seen": e["seen"]}}
              for e in v["edges"] if plausible(v, e)]
     reports = [{"node": f"in:{v['id']}:{o['node']}", "kind": OBSTACLE_TO_REPORT.get(o["kind"], "other"),
                 "note": o["note"], "confirmations": o["confirmations"]} for o in active_obstacles(v)]

@@ -6,7 +6,7 @@ fixes would help most.
   report), how much street becomes reachable from the main network if that one spot were
   fixed. This turns routing data into a to-do list a city can act on.
 * Survey targets: cells where the data needed to judge accessibility is missing, i.e. where
-  an hour of OSM mapping (or a few Pathwise walks) helps most.
+  an hour of OSM mapping (or a few Baseera walks) helps most.
 """
 from __future__ import annotations
 
@@ -121,7 +121,7 @@ def compute(cg: CityGraph, profile: Profile, cell_m: float = 150.0) -> dict[str,
         for nb in [*around, *cg.nearest_nodes(b["lat"], b["lon"], k=40)]:
             for _, _, d in G.edges(nb, data=True):
                 nm = d.get("name")
-                if nm and "pathwise:seen" not in d:  # skip recorded indoor venues
+                if nm and "baseera:seen" not in d:  # skip recorded indoor venues
                     return nm if isinstance(nm, str) else nm[0]
         return None
 

@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Pathwise: least-resistance navigation",
-    short_name: "Pathwise",
+    name: "Baseera: least-resistance navigation",
+    short_name: "Baseera",
     description: "Accessible routing, crowdsourced indoor memory and an offline day planner for blind, low-vision and wheelchair users.",
     start_url: "/plan",
     display: "standalone",

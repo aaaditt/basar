@@ -1,4 +1,4 @@
-# Pathwise
+# Baseera
 
 **Navigation that takes the path of least resistance, not the shortest one.**
 A smart-glasses companion for blind, low-vision and wheelchair users: it routes around
@@ -10,7 +10,7 @@ Built and demoed on two very different cities: **Berlin-Mitte** (some of the ric
 accessibility tagging in OpenStreetMap) and **Downtown Dubai** (38 °C heat, almost no
 kerb or tactile data, metro platforms OSM only reaches by stairs).
 
-**▶ [Watch the 2-minute demo](docs/pathwise-demo.mp4)** (captioned, no audio) · [Submission kit and demo script](docs/SUBMISSION.md)
+**▶ [Watch the 2-minute demo](docs/baseera-demo.mp4)** (captioned, no audio) · [Submission kit and demo script](docs/SUBMISSION.md)
 
 ![Route Lab, Berlin: the shortest route is impassable for a wheelchair; the easiest one costs one extra minute](docs/screenshots/route-lab-berlin.png)
 
@@ -19,7 +19,7 @@ kerb or tactile data, metro platforms OSM only reaches by stairs).
 | | |
 |---|---|
 | **Least-resistance routing** (`/`) | Each profile has its own cost model: steps and raised kerbs block wheelchairs, unmarked crossings and silent signals cost blind travellers, cobbles and steep inclines slow everyone, and heat exposure counts double at 38 °C (shade and air-conditioned links count in your favour). Every route comes with a 0–100 **ease score**, a plain-English **reason ledger** ("Adds 1 min; the shortest route is impassable (raised curb and steps); avoids 3 unmarked crossings…"), a **realistic ETA**, and a **data-confidence** score, so it's clear when the map simply doesn't know. |
-| **Day planner** (`/plan`) | Say your day ("dentist at the mall at 11, lunch at Souk Al Bahar at 1:30, opera at 7"). Claude turns it into stops (with an on-device rule parser as fallback). Pathwise computes when to *leave*: ETA plus an accessibility buffer that grows when the route is demanding or its data is unverified. It then speaks nudges through the glasses: "Leave in 10 minutes for your 11:00 AM at The Dubai Mall (Fashion Ave). Your route has an ease score of 64 and takes about 63 minutes." |
+| **Day planner** (`/plan`) | Say your day ("dentist at the mall at 11, lunch at Souk Al Bahar at 1:30, opera at 7"). Claude turns it into stops (with an on-device rule parser as fallback). Baseera computes when to *leave*: ETA plus an accessibility buffer that grows when the route is demanding or its data is unverified. It then speaks nudges through the glasses: "Leave in 10 minutes for your 11:00 AM at The Dubai Mall (Fashion Ave). Your route has an ease score of 64 and takes about 63 minutes." |
 | **Whole day offline** | One tap downloads the day's street corridor, routes, crowd reports, indoor venues and the scoring model (~240 KB gzipped). A service worker makes the app itself load with no connection. Re-routing, re-planning and indoor guidance then run on the phone, producing **the same answers as the server**: 24/24 demo legs and 564/564 indoor cases are checked by tests. |
 | **Crowdsourced indoor memory** (`/indoor`) | Walk a building once with the glasses: step counting + compass (pedestrian dead reckoning), and you mark landmarks by button, voice ("lift on the left") or the camera. Each walk merges into a shared venue graph. Repeat visits average out drift and confirm paths. Obstacles ("temporary barrier across the lobby; pass on the left") are confirmed or cleared by later visitors and expire on their own. Guidance is spoken landmark-to-landmark, in clock-face directions for blind users. |
 | **Indoor + outdoor, one graph** | Recorded venues are spliced into the street graph. One recorded lift at Business Bay Metro turns a platform OSM only connects by stairs into a wheelchair route that starts "Take the elevator (Station lift)". |

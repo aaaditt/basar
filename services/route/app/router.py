@@ -125,7 +125,7 @@ class CityGraph:
             for r in ex["reports"]:
                 self.node_reports[r["node"]].append(r)
         for a, b, d in links:
-            tags = {"highway": "footway", "pathwise:link": "yes"}
+            tags = {"highway": "footway", "baseera:link": "yes"}
             self.G.add_edge(a, b, length=d, **tags)
             self.G.add_edge(b, a, length=d, **tags)
         self._reindex()
