@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import AppHeader from "@/components/ui/AppHeader";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   City, Guide, ProfileId, TraceSummary, Venue, VenueSummary,
@@ -220,164 +220,175 @@ export default function IndoorMemory() {
   const live = mode === "record" ? preview(snap.events, ...startXY) : undefined;
   const levels = venue ? [...new Set(Object.values(venue.nodes).map((n) => n.level))].sort((a, b) => a - b) : [0];
 
-  return (
-    <div className="flex min-h-dvh flex-col bg-[#0b0f19] text-slate-100 lg:h-dvh lg:flex-row">
-      <aside className="flex w-full flex-col gap-5 overflow-y-auto p-5 lg:w-[480px] lg:shrink-0" aria-label="Indoor memory">
-        <header className="flex items-baseline justify-between gap-3">
-          <h1 className="text-2xl font-bold tracking-tight">Baseera <span className="text-amber-400">Indoors</span>
-            {offline && <span className="ml-2 align-middle text-xs font-bold text-emerald-300">● offline: saved venues</span>}</h1>
-          <nav className="flex gap-3 text-sm text-slate-400"><Link href="/" className="hover:underline">Routes</Link><Link href="/plan" className="hover:underline">Planner</Link><Link href="/insights" className="hover:underline">Insights</Link></nav>
-        </header>
+  const btn = "rounded-md border font-bold transition-colors";
+  const secondary = "border-ink/30 bg-paper text-ink hover:bg-paper-2";
+  const toggle = (on: boolean) => on ? "border-ink bg-saffron text-ink" : secondary;
+  const field = "mt-1 w-full rounded-md border border-ink/40 bg-paper px-3 py-2.5 text-base text-ink";
 
-        <div className="flex gap-2">
+  return (
+    <div className="flex min-h-dvh flex-col bg-paper text-ink lg:h-dvh lg:flex-row">
+      <aside className="flex w-full flex-col gap-6 overflow-y-auto px-5 py-5 lg:w-[470px] lg:shrink-0" aria-label="Indoor memory">
+        <AppHeader title="Indoor memory">
+          {offline && <span className="rounded-md bg-teal-2 px-2 py-1 text-xs font-bold text-teal">Offline · saved venues</span>}
+        </AppHeader>
+
+        <div className="flex gap-2" role="group" aria-label="City">
           {cities && Object.entries(cities).map(([id, c]) => (
             <button key={id} aria-pressed={cityId === id} onClick={() => loadCity(id)}
-              className={`flex-1 rounded-xl border px-3 py-2.5 font-bold ${cityId === id ? "border-amber-400 bg-amber-400/10" : "border-slate-700"}`}>{c.name}</button>
+              className={`flex-1 ${btn} px-3 py-2.5 ${toggle(cityId === id)}`}>{c.name}</button>
           ))}
         </div>
 
         <section aria-label="Venues">
-          <h2 className="mb-2 text-sm font-bold uppercase tracking-wider text-slate-400">Venues mapped by visitors</h2>
-          <ul className="space-y-2">
+          <h2 className="eyebrow mb-2">Venues mapped by visitors</h2>
+          <ul className="divide-y divide-rule border-y border-rule">
             {venues.map((v) => (
               <li key={v.id}>
                 <button onClick={() => openVenue(v.id)} aria-pressed={venue?.id === v.id}
-                  className={`w-full rounded-xl border p-3 text-left ${venue?.id === v.id ? "border-amber-400 bg-amber-400/5" : "border-slate-800 hover:border-slate-600"}`}>
-                  <span className="block font-bold">{v.name}</span>
-                  <span className="text-xs text-slate-400">
-                    {v.nodes} landmarks · {v.traces} {v.traces === 1 ? "visit" : "visits"} · levels {v.levels.join(", ")}
-                    {v.has_step_free_vertical && " · step-free between levels"}
-                    {v.active_obstacles > 0 && <span className="text-red-300"> · {v.active_obstacles} live obstacle{v.active_obstacles > 1 ? "s" : ""}</span>}
+                  className={`flex w-full gap-3 py-3 pr-2 text-left transition-colors ${venue?.id === v.id ? "bg-saffron-2" : "hover:bg-paper-2"}`}>
+                  <span aria-hidden="true" className={`w-1 shrink-0 self-stretch ${venue?.id === v.id ? "bg-ink" : "bg-transparent"}`} />
+                  <span>
+                    <span className="block font-display text-lg font-semibold leading-snug">{v.name}</span>
+                    <span className="text-sm text-ink-2">
+                      {v.nodes} landmarks · {v.traces} {v.traces === 1 ? "visit" : "visits"} · levels {v.levels.join(", ")}
+                      {v.has_step_free_vertical && <span className="text-teal"> · step-free between levels</span>}
+                      {v.active_obstacles > 0 && <span className="font-bold text-oxide"> · {v.active_obstacles} live obstacle{v.active_obstacles > 1 ? "s" : ""}</span>}
+                    </span>
                   </span>
                 </button>
               </li>
             ))}
-            {!venues.length && <li className="text-sm text-slate-400">No venues yet. Run <code>uv run python -m app.seed_venues</code> or record one below.</li>}
+            {!venues.length && <li className="py-3 text-sm text-ink-2">No venues yet. Run <code className="rounded-sm bg-paper-2 px-1">uv run python -m app.seed_venues</code> or record one below.</li>}
           </ul>
         </section>
 
-        <div className="grid grid-cols-2 gap-2" role="tablist">
+        <div className="grid grid-cols-2 border-b-2 border-ink" role="tablist">
           {(["guide", "record"] as const).map((m) => (
             <button key={m} role="tab" aria-selected={mode === m} onClick={() => setMode(m)}
-              className={`rounded-xl border py-2.5 font-bold ${mode === m ? "border-sky-400 bg-sky-400/15 text-sky-200" : "border-slate-700"}`}>
+              className={`-mb-0.5 border-b-4 py-2.5 font-bold ${mode === m ? "border-saffron text-ink" : "border-transparent text-ink-2 hover:text-ink"}`}>
               {m === "guide" ? "Guide me" : "Contribute a walk"}
             </button>
           ))}
         </div>
 
-        {error && <p role="alert" className="rounded-lg border border-red-500/50 bg-red-500/10 p-3 text-sm">{error}</p>}
+        {error && <p role="alert" className="rounded-md border-l-4 border-oxide bg-oxide-2 p-3 text-sm text-oxide"><b>Problem: </b>{error}</p>}
         <p aria-live="polite" className="sr-only">{status}</p>
 
         {mode === "guide" && venue && (
-          <section className="space-y-3" aria-label="Indoor guidance">
+          <section className="space-y-4" aria-label="Indoor guidance">
             <div className="grid grid-cols-3 gap-2" role="group" aria-label="Profile">
               {(["wheelchair", "blind", "low_vision"] as ProfileId[]).map((p) => (
                 <button key={p} aria-pressed={profile === p} onClick={() => setProfile(p)}
-                  className={`rounded-lg border py-2 text-sm font-bold ${profile === p ? "border-amber-400 bg-amber-400 text-[#0b0f19]" : "border-slate-700"}`}>
+                  className={`${btn} py-2 text-sm ${toggle(profile === p)}`}>
                   {p === "low_vision" ? "Low vision" : p === "blind" ? "Blind" : "Wheelchair"}</button>
               ))}
             </div>
-            <label className="block text-sm">I&apos;m at
-              <select value={from} onChange={(e) => setFrom(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5">
+            <label className="block text-sm font-bold">I&apos;m at
+              <select value={from} onChange={(e) => setFrom(e.target.value)} className={`${field} font-normal`}>
                 {Object.values(venue.nodes).map((n) => <option key={n.id} value={n.id}>{n.label} (level {n.level})</option>)}
               </select>
             </label>
-            <label className="block text-sm">Take me to
-              <select value={to} onChange={(e) => setTo(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5">
+            <label className="block text-sm font-bold">Take me to
+              <select value={to} onChange={(e) => setTo(e.target.value)} className={`${field} font-normal`}>
                 {TARGETS.filter(([k]) => Object.values(venue.nodes).some((n) => n.kind === k)).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
               </select>
             </label>
-            <button onClick={runGuide} className="w-full rounded-lg bg-amber-400 py-3 font-bold text-[#0b0f19] hover:bg-amber-300">▶ Guide me</button>
-            {guide && !guide.found && <p className="rounded-lg border border-orange-500/50 bg-orange-500/10 p-3 text-sm">{guide.reason} Contribute a walk to fix this for everyone.</p>}
+            <button onClick={runGuide} className={`w-full ${btn} border-ink bg-ink py-3 text-paper hover:bg-ink/90`}>Guide me</button>
+            {guide && !guide.found && <p className="rounded-md border-l-4 border-oxide bg-oxide-2 p-3 text-sm text-oxide"><b>No route yet. </b>{guide.reason} Contribute a walk to fix this for everyone.</p>}
             {guide?.found && (
-              <ol className="space-y-2 text-sm">
-                {guide.start_warnings?.map((w, i) => <li key={`w${i}`} className="rounded-lg border border-red-500/50 bg-red-500/10 p-2 font-bold text-red-200">⚠ {w}</li>)}
+              <ol className="divide-y divide-rule border-y border-rule">
+                {guide.start_warnings?.map((w, i) => <li key={`w${i}`} className="my-2 rounded-md border-l-4 border-oxide bg-oxide-2 p-2 text-sm font-bold text-oxide">{w}</li>)}
                 {guide.steps.map((s, i) => (
-                  <li key={i} className="rounded-lg border border-slate-800 bg-slate-900/60 p-2">
-                    <button className="text-left" onClick={() => speak([s.text, ...s.warnings].join(" "))}>{i + 1}. {s.text}</button>
-                    {s.warnings.map((w, k) => <p key={k} className="mt-1 font-bold text-red-300">⚠ {w}</p>)}
+                  <li key={i} className="flex gap-3 py-3">
+                    <span aria-hidden="true" className="numeral w-8 shrink-0 text-right text-2xl leading-none text-ink">{i + 1}</span>
+                    <div className="min-w-0 flex-1">
+                      <button className="rounded-sm text-left text-base leading-snug hover:underline" onClick={() => speak([s.text, ...s.warnings].join(" "))}>
+                        <span className="sr-only">{i + 1}. </span>{s.text}</button>
+                      {s.warnings.map((w, k) => <p key={k} className="mt-1.5 rounded-md bg-oxide-2 px-2 py-1 text-sm font-bold text-oxide">{w}</p>)}
+                    </div>
                   </li>
                 ))}
-                <li className="text-xs text-slate-400">About {guide.distance_m} m · built from {venue.traces} visitor recordings
-                  {guide.source === "device" && <span className="ml-1 rounded bg-emerald-400/15 px-1.5 py-0.5 font-bold text-emerald-300">computed on this device, no signal needed</span>}</li>
+                <li className="py-3 text-sm text-ink-2">About <span className="tabular-nums">{guide.distance_m}</span> m · built from {venue.traces} visitor recordings
+                  {guide.source === "device" && <span className="ml-1 mt-1 inline-block rounded-md bg-teal-2 px-1.5 py-0.5 font-bold text-teal">computed on this device, no signal needed</span>}</li>
               </ol>
             )}
           </section>
         )}
 
         {mode === "record" && (
-          <section className="space-y-4" aria-label="Record a walk">
+          <section className="space-y-5" aria-label="Record a walk">
             {!venue && (
-              <label className="block text-sm">New venue name
+              <label className="block text-sm font-bold">New venue name
                 <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="e.g. City Clinic, main entrance"
-                  className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5" />
+                  className={`${field} font-normal placeholder:text-ink-2`} />
               </label>
             )}
             {venue && (
-              <label className="block text-sm">Starting at
-                <select value={recStart} onChange={(e) => setRecStart(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5">
+              <label className="block text-sm font-bold">Starting at
+                <select value={recStart} onChange={(e) => setRecStart(e.target.value)} className={`${field} font-normal`}>
                   {Object.values(venue.nodes).map((n) => <option key={n.id} value={n.id}>{n.label} (level {n.level})</option>)}
                   <option value="__new__">Venue entrance point (new start)</option>
                 </select>
               </label>
             )}
             <div className="flex flex-wrap gap-2">
-              <button onClick={toggleSensors} aria-pressed={sensorsOn} className="rounded-lg border border-slate-700 px-3 py-2 text-sm font-bold aria-pressed:border-emerald-400 aria-pressed:text-emerald-300">{sensorsOn ? "● Sensors on" : "Use phone sensors"}</button>
-              <button onClick={toggleVoice} aria-pressed={listening} className="rounded-lg border border-slate-700 px-3 py-2 text-sm font-bold aria-pressed:border-red-400 aria-pressed:text-red-300">{listening ? "● Listening" : "🎤 Voice marks"}</button>
-              <button onClick={toggleCamera} aria-pressed={cameraOn} className="rounded-lg border border-slate-700 px-3 py-2 text-sm font-bold aria-pressed:border-sky-400 aria-pressed:text-sky-300">
-                {cameraOn ? "● Camera" : "📷 Camera"}{visionEnabled ? " + vision" : ""}</button>
+              <button onClick={toggleSensors} aria-pressed={sensorsOn} className={`${btn} px-3 py-2 text-sm ${sensorsOn ? "border-teal bg-teal-2 text-teal" : secondary}`}>{sensorsOn ? "● Sensors on" : "Use phone sensors"}</button>
+              <button onClick={toggleVoice} aria-pressed={listening} className={`${btn} px-3 py-2 text-sm ${listening ? "border-oxide bg-oxide-2 text-oxide" : secondary}`}>{listening ? "● Listening" : "Voice marks"}</button>
+              <button onClick={toggleCamera} aria-pressed={cameraOn} className={`${btn} px-3 py-2 text-sm ${toggle(cameraOn)}`}>
+                {cameraOn ? "● Camera" : "Camera"}{visionEnabled ? " + vision" : ""}</button>
             </div>
-            <video ref={video} muted playsInline className={cameraOn ? "w-full rounded-lg" : "hidden"} aria-label="Camera preview" />
-            {cameraOn && !visionEnabled && <p className="text-xs text-slate-400">Vision assist is off (no AI key). Mark landmarks by button or voice.</p>}
+            <video ref={video} muted playsInline className={cameraOn ? "w-full rounded-md border border-ink" : "hidden"} aria-label="Camera preview" />
+            {cameraOn && !visionEnabled && <p className="text-sm text-ink-2">Vision assist is off (no AI key). Mark landmarks by button or voice.</p>}
             {suggestions.length > 0 && (
               <div className="flex flex-wrap gap-2" aria-label="Vision suggestions">
                 {suggestions.map((s, i) => (
                   <button key={i} onClick={() => { mark({ type: "landmark", kind: s.kind, label: s.label }); setSuggestions([]); }}
-                    className="rounded-full border border-sky-400 px-3 py-1.5 text-sm text-sky-200">+ {s.label} ({s.direction})</button>
+                    className={`${btn} border-ink bg-saffron-2 px-3 py-1.5 text-sm text-ink`}>+ {s.label} ({s.direction})</button>
                 ))}
               </div>
             )}
 
-            <fieldset className="rounded-xl border border-slate-800 p-3">
-              <legend className="px-1 text-xs font-bold uppercase tracking-wider text-slate-400">Simulator · heading {Math.round(snap.heading)}° · {snap.totalSteps} steps</legend>
-              <div className="grid grid-cols-4 gap-2 text-sm">
+            <fieldset className="border-t border-rule pt-3">
+              <legend className="eyebrow pr-2">Simulator · heading <span className="tabular-nums">{Math.round(snap.heading)}°</span> · <span className="tabular-nums">{snap.totalSteps}</span> steps</legend>
+              <div className="mt-2 grid grid-cols-4 gap-2 text-sm">
                 {[["N", 0], ["E", 90], ["S", 180], ["W", 270]].map(([l, h]) => (
                   <button key={l} onClick={() => r.setHeading(h as number)} aria-pressed={Math.round(snap.heading) === h}
-                    className="rounded-lg border border-slate-700 py-2 aria-pressed:border-amber-400">Face {l}</button>
+                    className={`${btn} py-2 ${toggle(Math.round(snap.heading) === h)}`}>Face {l}</button>
                 ))}
-                <button onClick={() => r.setHeading(snap.heading - 15)} className="rounded-lg border border-slate-700 py-2">↺ 15°</button>
-                <button onClick={() => r.setHeading(snap.heading + 15)} className="rounded-lg border border-slate-700 py-2">↻ 15°</button>
-                <button onClick={() => r.step(1)} className="rounded-lg border border-slate-700 py-2">+1 step</button>
-                <button onClick={() => r.step(10)} className="rounded-lg border border-slate-700 py-2">+10 steps</button>
+                <button onClick={() => r.setHeading(snap.heading - 15)} className={`${btn} py-2 ${secondary}`}>↺ 15°</button>
+                <button onClick={() => r.setHeading(snap.heading + 15)} className={`${btn} py-2 ${secondary}`}>↻ 15°</button>
+                <button onClick={() => r.step(1)} className={`${btn} py-2 ${secondary}`}>+1 step</button>
+                <button onClick={() => r.step(10)} className={`${btn} py-2 ${secondary}`}>+10 steps</button>
               </div>
             </fieldset>
 
-            <fieldset>
-              <legend className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">Mark where you are</legend>
-              <div className="grid grid-cols-3 gap-2 text-sm">
-                {MARKS.map(([k, l]) => <button key={k} onClick={() => mark({ type: "landmark", kind: k })} className="rounded-lg border border-slate-700 py-2.5 font-bold hover:border-amber-400">{l}</button>)}
-                <button onClick={() => mark({ type: "level", delta: 1, via: "elevator" })} className="rounded-lg border border-emerald-600 py-2.5 font-bold text-emerald-300">Lift ↑</button>
-                <button onClick={() => mark({ type: "level", delta: -1, via: "elevator" })} className="rounded-lg border border-emerald-600 py-2.5 font-bold text-emerald-300">Lift ↓</button>
-                <button onClick={() => mark({ type: "level", delta: 1, via: "stairs" })} className="rounded-lg border border-slate-700 py-2.5 font-bold">Stairs ↑</button>
-              </div>
+            <fieldset className="border-t border-rule pt-3">
+              <legend className="eyebrow pr-2">Mark where you are</legend>
               <div className="mt-2 grid grid-cols-3 gap-2 text-sm">
-                {OBSTACLES.map(([k, l]) => <button key={k} onClick={() => mark({ type: "obstacle", kind: k })} className="rounded-lg border border-red-500/60 py-2 font-bold text-red-300">⚠ {l}</button>)}
+                {MARKS.map(([k, l]) => <button key={k} onClick={() => mark({ type: "landmark", kind: k })} className={`${btn} py-2.5 ${secondary}`}>{l}</button>)}
+                <button onClick={() => mark({ type: "level", delta: 1, via: "elevator" })} className={`${btn} border-teal bg-teal-2 py-2.5 text-teal`}>Lift ↑</button>
+                <button onClick={() => mark({ type: "level", delta: -1, via: "elevator" })} className={`${btn} border-teal bg-teal-2 py-2.5 text-teal`}>Lift ↓</button>
+                <button onClick={() => mark({ type: "level", delta: 1, via: "stairs" })} className={`${btn} py-2.5 ${secondary}`}>Stairs ↑</button>
+              </div>
+              <p className="eyebrow mt-4">Report an obstacle</p>
+              <div className="mt-2 grid grid-cols-3 gap-2 text-sm">
+                {OBSTACLES.map(([k, l]) => <button key={k} onClick={() => mark({ type: "obstacle", kind: k })} className={`${btn} border-oxide/60 bg-oxide-2 py-2 text-oxide hover:border-oxide`}>{l}</button>)}
               </div>
             </fieldset>
 
-            <div>
-              <h3 className="mb-1 text-xs font-bold uppercase tracking-wider text-slate-400">This walk ({snap.events.length} events)</h3>
-              <ol className="max-h-32 space-y-0.5 overflow-y-auto text-xs text-slate-300">
+            <div className="border-t border-rule pt-3">
+              <h3 className="eyebrow mb-1">This walk · <span className="tabular-nums">{snap.events.length}</span> events</h3>
+              <ol className="max-h-32 space-y-0.5 overflow-y-auto font-mono text-xs text-ink-2">
                 {snap.events.map((e, i) => <li key={i}>{e.type === "walk" ? `walk ${e.steps} steps @ ${e.heading_deg}°` : e.type === "level" ? `${e.via} ${e.delta > 0 ? "up" : "down"}` : `${e.type}: ${e.kind}`}</li>)}
               </ol>
             </div>
             <div className="flex gap-2">
-              <button onClick={submit} className="flex-1 rounded-lg bg-emerald-400 py-3 font-bold text-[#0b0f19] hover:bg-emerald-300">Share walk with everyone</button>
-              <button onClick={() => r.reset()} className="rounded-lg border border-slate-700 px-4">Discard</button>
+              <button onClick={submit} className={`flex-1 ${btn} border-ink bg-ink py-3 text-paper hover:bg-ink/90`}>Share walk with everyone</button>
+              <button onClick={() => r.reset()} className={`${btn} px-4 ${secondary}`}>Discard</button>
             </div>
             {summary && (
-              <p className="rounded-lg border border-emerald-500/50 bg-emerald-500/10 p-3 text-sm">
-                Merged: {summary.new_nodes} new landmarks, {summary.merged_nodes} confirmed
+              <p className="rounded-md bg-teal-2 p-3 text-sm text-teal">
+                <b>Merged: </b>{summary.new_nodes} new landmarks, {summary.merged_nodes} confirmed
                 {summary.drift_corrections_m.length > 0 && ` (drift corrected by up to ${Math.max(...summary.drift_corrections_m)} m)`},
                 {" "}{summary.new_edges} new paths, {summary.obstacles_added} new obstacle reports.
               </p>
@@ -386,20 +397,23 @@ export default function IndoorMemory() {
         )}
       </aside>
 
-      <main className="relative min-h-[60vh] flex-1 overflow-hidden border-t border-slate-800 lg:border-l lg:border-t-0">
+      <main className="relative min-h-[60vh] flex-1 overflow-hidden border-t border-rule bg-paper-2 lg:border-l lg:border-t-0">
         {venue ? (
           <>
-            <div className="absolute left-4 top-4 z-10 flex gap-2" role="tablist" aria-label="Level">
+            <div className="absolute left-4 right-4 top-4 z-10 flex flex-wrap items-center gap-2" role="tablist" aria-label="Level">
               {levels.map((l) => (
                 <button key={l} role="tab" aria-selected={level === l} onClick={() => setLevel(l)}
-                  className={`rounded-lg border px-3 py-1.5 text-sm font-bold ${level === l ? "border-amber-400 bg-amber-400 text-[#0b0f19]" : "border-slate-700 bg-[#0b0f19]"}`}>Level {l}</button>
+                  className={`${btn} px-3 py-1.5 text-sm ${level === l ? "border-ink bg-ink text-paper" : "border-ink bg-paper text-ink hover:bg-paper-3"}`}>Level {l}</button>
               ))}
+              <span aria-hidden="true" className="ml-auto hidden font-display text-lg font-semibold italic text-ink-2 sm:inline">{venue.name}</span>
             </div>
-            <div className="h-full p-4 pt-16"><FloorPlan venue={venue} level={level} path={guide?.path} live={live} /></div>
-            <p className="absolute bottom-3 left-4 text-xs text-slate-400">Dashed paths: seen once · solid: confirmed by several visitors · red ring: live obstacle · ·N = times confirmed</p>
+            <div className="h-full p-4 pb-14 pt-16"><FloorPlan venue={venue} level={level} path={guide?.path} live={live} /></div>
+            <p className="absolute bottom-0 left-0 right-0 border-t border-rule bg-paper-2 px-4 py-2 text-xs text-ink-2">
+              <b className="text-ink">Key</b> · dashed path: seen once · solid: confirmed by several visitors · ink-cased saffron: your route · dashed ring: live obstacle · ·N = times confirmed
+            </p>
           </>
         ) : (
-          <div className="flex h-full items-center justify-center p-8 text-center text-slate-400">Pick a venue to see its crowdsourced floor plan.</div>
+          <div className="flex h-full items-center justify-center p-8 text-center font-display text-xl text-ink-2">Pick a venue to see its crowdsourced floor plan.</div>
         )}
       </main>
     </div>

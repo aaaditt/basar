@@ -29,8 +29,8 @@ export default function ServiceWorker() {
 
   if (online && !ready) return null;
   return (
-    <div role="status" className={`pointer-events-none fixed bottom-3 left-3 z-50 rounded-full px-3 py-1 text-xs font-bold shadow-lg ${online ? "bg-slate-800/90 text-slate-300" : "bg-emerald-400 text-[#0b0f19]"}`}>
-      {online ? "✓ Ready to work offline" : "● Offline: routing, planner and indoor guidance run on this device"}
+    <div role="status" className={`pointer-events-none fixed bottom-3 left-3 z-50 rounded-full border px-3 py-1 text-xs font-bold ${online ? "border-ink bg-paper text-ink" : "border-teal bg-teal text-paper"}`}>
+      {online ? "✓ Ready to work offline" : "Offline: routing, planner and indoor guidance run on this device"}
     </div>
   );
 }

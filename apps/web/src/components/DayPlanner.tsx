@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import AppHeader from "@/components/ui/AppHeader";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { City, ProfileId, RouteResponse, getCities, postBundle, postRoute } from "@/lib/api";
 import { saveBundle, loadBundle } from "@/lib/bundleStore";
@@ -12,7 +12,7 @@ import { ItineraryLeg, LegInfo, Nudge, ParsedPlan, buildItinerary, fmt, nudgesFo
 import { speak } from "@/lib/speech";
 import type { MapMarker } from "./RouteMap";
 
-const RouteMap = dynamic(() => import("./RouteMap"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse bg-slate-900" /> });
+const RouteMap = dynamic(() => import("./RouteMap"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse bg-paper-2" /> });
 
 const EXAMPLES: Record<string, string> = {
   "berlin-mitte": "I'm at Alexanderplatz. Doctor at the town hall at 11am for an hour, then lunch at Hackescher Markt around 1, then the museum at 3pm.",
@@ -179,88 +179,110 @@ export default function DayPlanner() {
   const line = useMemo(() => legs.flatMap((l) => l.best.geometry), [legs]);
   const nextNudge = clock !== null ? nudges.find((n, i) => !fired.has(i) && n.at_min >= clock) : undefined;
 
+  const btnBase = "rounded-md border px-4 py-2.5 font-bold transition-colors";
+  const toggle = (on: boolean) => on ? "border-ink bg-saffron text-ink" : "border-ink/30 bg-paper text-ink hover:bg-paper-2";
+  const secondary = "border-ink/30 bg-paper text-ink hover:bg-paper-2";
+  const easeBadge = (s: number) => s >= 85 ? "bg-teal-2" : s >= 65 ? "bg-saffron-2" : "bg-oxide-2";
+  const easeWord = (s: number) => s >= 85 ? "easy" : s >= 65 ? "fair" : "hard";
+
   return (
-    <div className="flex h-dvh flex-col bg-[#0b0f19] text-slate-100 lg:flex-row">
-      <aside className="flex w-full flex-col gap-5 overflow-y-auto p-5 lg:w-[480px] lg:shrink-0" aria-label="Day planner">
-        <header className="flex items-baseline justify-between">
-          <h1 className="text-2xl font-bold tracking-tight">Baseera <span className="text-amber-400">Day Planner</span></h1>
-          <nav className="flex gap-3 text-sm text-slate-400"><Link href="/" className="hover:underline">Routes</Link><Link href="/indoor" className="hover:underline">Indoors</Link><Link href="/insights" className="hover:underline">Insights</Link></nav>
-        </header>
+    <div className="flex h-dvh flex-col bg-paper text-ink lg:flex-row">
+      <aside className="flex w-full flex-col gap-6 overflow-y-auto border-rule px-5 py-5 lg:w-[470px] lg:shrink-0 lg:border-r" aria-label="Day planner">
+        <AppHeader title="Plan your day" />
 
-        <div className="flex gap-2">
-          {cities && Object.entries(cities).map(([id, c]) => (
-            <button key={id} aria-pressed={cityId === id} onClick={() => { setCityId(id); setText(EXAMPLES[id]); setPlan(null); setItinerary([]); setLegs([]); }}
-              className={`flex-1 rounded-xl border px-3 py-2.5 font-bold ${cityId === id ? "border-amber-400 bg-amber-400/10" : "border-slate-700"}`}>{c.name}</button>
-          ))}
-        </div>
-        <div className="grid grid-cols-3 gap-2" role="group" aria-label="Mobility profile">
-          {(["wheelchair", "blind", "low_vision"] as ProfileId[]).map((p) => (
-            <button key={p} aria-pressed={profile === p} onClick={() => setProfile(p)}
-              className={`rounded-xl border px-2 py-2.5 text-sm font-bold ${profile === p ? "border-amber-400 bg-amber-400 text-[#0b0f19]" : "border-slate-700"}`}>
-              {p === "low_vision" ? "Low vision" : p === "blind" ? "Blind / cane" : "Wheelchair"}
-            </button>
-          ))}
+        <div className="space-y-3">
+          <p className="eyebrow" id="city-label">City</p>
+          <div className="flex gap-2" role="group" aria-labelledby="city-label">
+            {cities && Object.entries(cities).map(([id, c]) => (
+              <button key={id} aria-pressed={cityId === id} onClick={() => { setCityId(id); setText(EXAMPLES[id]); setPlan(null); setItinerary([]); setLegs([]); }}
+                className={`flex-1 ${btnBase} ${toggle(cityId === id)}`}>{c.name}</button>
+            ))}
+          </div>
+          <p className="eyebrow pt-1" aria-hidden="true">Travelling as</p>
+          <div className="grid grid-cols-3 gap-2" role="group" aria-label="Mobility profile">
+            {(["wheelchair", "blind", "low_vision"] as ProfileId[]).map((p) => (
+              <button key={p} aria-pressed={profile === p} onClick={() => setProfile(p)}
+                className={`${btnBase} px-2 text-sm ${toggle(profile === p)}`}>
+                {p === "low_vision" ? "Low vision" : p === "blind" ? "Blind / cane" : "Wheelchair"}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <section aria-label="Tell me your day">
-          <label htmlFor="day" className="mb-2 block text-sm font-bold uppercase tracking-wider text-slate-400">Where do you need to be today?</label>
+        <section aria-label="Tell me your day" className="border-t border-rule pt-5">
+          <label htmlFor="day" className="mb-2 block font-display text-xl font-semibold leading-snug">Where do you need to be today?</label>
           <textarea id="day" value={text} onChange={(e) => setText(e.target.value)} rows={4}
-            className="w-full rounded-xl border border-slate-700 bg-slate-900 p-3 text-base leading-relaxed" />
-          <div className="mt-2 flex gap-2">
+            className="w-full rounded-md border border-ink/40 bg-paper-2/60 p-3 text-base leading-relaxed text-ink" />
+          <div className="mt-3 flex gap-2">
             <button onClick={listen} aria-pressed={listening}
-              className={`rounded-lg border px-4 py-2.5 font-bold ${listening ? "border-red-400 bg-red-500/20 text-red-200" : "border-slate-700"}`}>
-              {listening ? "● Listening… tap to stop" : "🎤 Speak"}
+              className={`${btnBase} ${listening ? "border-oxide bg-oxide-2 text-oxide" : secondary}`}>
+              {listening ? "● Listening… tap to stop" : "Speak"}
             </button>
-            <button onClick={makePlan} disabled={!!busy} className="flex-1 rounded-lg bg-amber-400 px-4 py-2.5 font-bold text-[#0b0f19] hover:bg-amber-300 disabled:opacity-60">
+            <button onClick={makePlan} disabled={!!busy} className={`flex-1 ${btnBase} border-ink bg-ink text-paper hover:bg-ink/90 disabled:opacity-60`}>
               Plan my day
             </button>
           </div>
         </section>
 
-        {busy && <p role="status" className="text-sm text-amber-300">{busy}</p>}
-        {error && <p role="alert" className="rounded-lg border border-red-500/50 bg-red-500/10 p-3 text-sm">{error}</p>}
+        {busy && <p role="status" className="border-l-4 border-saffron pl-3 text-sm text-ink-2">{busy}</p>}
+        {error && <p role="alert" className="rounded-md border-l-4 border-oxide bg-oxide-2 p-3 text-sm text-oxide"><b>Problem: </b>{error}</p>}
 
         {itinerary.length > 0 && (
-          <section aria-label="Your itinerary" aria-live="polite">
-            <div className="mb-2 flex items-baseline justify-between">
-              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-400">{tomorrow ? "Tomorrow" : "Today"} · {itinerary.length} trips</h2>
-              <span className="text-xs text-slate-400">parsed by {plan?.source === "claude" ? "Claude" : "on-device rules"}</span>
+          <section aria-label="Your itinerary" aria-live="polite" className="border-t border-rule pt-5">
+            <div className="mb-4 flex items-baseline justify-between gap-3">
+              <h2 className="font-display text-2xl font-semibold">{tomorrow ? "Tomorrow" : "Today"} <span className="text-ink-2">· {itinerary.length} trips</span></h2>
+              <span className="text-xs text-ink-2">parsed by {plan?.source === "claude" ? "Claude" : "on-device rules"}</span>
             </div>
-            <ol className="relative space-y-3 border-l-2 border-slate-800 pl-5">
-              <li className="text-sm text-slate-400"><span className="absolute -left-[7px] mt-1.5 h-3 w-3 rounded-full bg-green-500" />Start at <b className="text-slate-200">{startPlace}</b></li>
+            <ol className="relative ml-[5.5rem] border-l-2 border-ink">
+              <li className="relative pb-5 pl-5">
+                <span aria-hidden="true" className="absolute -left-[7px] top-1.5 h-3 w-3 rounded-full border-2 border-ink bg-teal" />
+                <span className="eyebrow absolute -left-[5.5rem] top-0.5 w-[4.75rem] pr-2 text-right">Start</span>
+                <p className="text-base">at <b>{startPlace}</b></p>
+              </li>
               {itinerary.map((l, i) => (
-                <li key={i} className="rounded-xl border border-slate-800 bg-slate-900/60 p-3">
-                  <span className="absolute -left-[7px] mt-1.5 h-3 w-3 rounded-full bg-amber-400" />
-                  <div className="flex items-baseline justify-between gap-2">
-                    <p className="text-lg font-bold">Leave {fmt(l.depart_min)}</p>
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${l.ease_score >= 85 ? "bg-emerald-500/15 text-emerald-300" : l.ease_score >= 65 ? "bg-amber-500/15 text-amber-300" : "bg-orange-500/15 text-orange-300"}`}>ease {l.ease_score}</span>
+                <li key={i} className="relative border-t border-rule pb-5 pl-5 pt-4">
+                  <span aria-hidden="true" className="absolute -left-[7px] top-6 h-3 w-3 rounded-full border-2 border-ink bg-saffron" />
+                  <p className="absolute -left-[5.5rem] top-4 w-[4.75rem] pr-2 text-right leading-tight">
+                    <span className="eyebrow block">Leave</span>
+                    <span className="numeral block text-2xl text-ink">{fmt(l.depart_min)}</span>
+                  </p>
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="font-display text-xl font-semibold leading-snug">{l.to}</p>
+                    <span className={`shrink-0 rounded-md border border-ink/20 px-2 py-0.5 text-sm font-bold text-ink ${easeBadge(l.ease_score)}`}>
+                      ease <span className="tabular-nums">{l.ease_score}</span> <span className="font-normal">· {easeWord(l.ease_score)}</span>
+                    </span>
                   </div>
-                  <p className="text-sm">→ <b>{l.to}</b>{l.arrive_by_min !== null && <> by {fmt(l.arrive_by_min)}</>} · {l.eta_min} min trip · stay {l.stay_min} min</p>
-                  {l.late_by_min > 0 && <p className="mt-1 text-sm font-bold text-red-300">⚠ Too tight: you&apos;d arrive {l.late_by_min} min late. Shorten the previous stop or move this one.</p>}
-                  <p className="mt-1 text-xs text-slate-400">{l.summary}</p>
-                  <p className="mt-1 text-xs text-slate-400">Buffer {l.buffer_min} min: {l.buffer_reasons.join("; ")}</p>
+                  <p className="mt-1 text-sm tabular-nums text-ink">
+                    {l.arrive_by_min !== null && <>Arrive by <b>{fmt(l.arrive_by_min)}</b> · </>}{l.eta_min} min trip · stay {l.stay_min} min
+                  </p>
+                  {l.late_by_min > 0 && <p className="mt-2 rounded-md border-l-4 border-oxide bg-oxide-2 px-2 py-1.5 text-sm font-bold text-oxide">Too tight: you&apos;d arrive {l.late_by_min} min late. Shorten the previous stop or move this one.</p>}
+                  <p className="mt-2 text-sm text-ink-2">{l.summary}</p>
+                  <p className="mt-1 text-sm text-ink-2"><span className="font-bold">Buffer {l.buffer_min} min:</span> {l.buffer_reasons.join("; ")}</p>
                 </li>
               ))}
             </ol>
             <div className="mt-4 flex flex-wrap gap-2">
-              <button onClick={downloadDay} className="rounded-lg border border-emerald-500/60 px-4 py-2.5 font-bold text-emerald-300 hover:bg-emerald-500/10">⤓ Save whole day offline</button>
-              <button onClick={simulate} className="rounded-lg border border-sky-500/60 px-4 py-2.5 font-bold text-sky-300 hover:bg-sky-500/10">▶ Simulate day (1 min/sec)</button>
+              <button onClick={downloadDay} className={`${btnBase} ${secondary}`}>Save whole day offline</button>
+              <button onClick={simulate} className={`${btnBase} ${secondary}`}>Simulate day <span className="font-normal text-ink-2">(1 min/sec)</span></button>
             </div>
-            {offlineSaved && <p className="mt-2 text-sm text-emerald-300">Offline: {offlineSaved}</p>}
+            {offlineSaved && <p className="mt-3 rounded-md bg-teal-2 px-3 py-2 text-sm text-teal"><b>Saved offline:</b> {offlineSaved}</p>}
           </section>
         )}
 
         {(clock !== null || log.length > 0) && (
-          <section aria-label="Glasses nudges" className="rounded-2xl border border-sky-900 bg-sky-950/30 p-4">
-            <h2 className="mb-2 text-sm font-bold uppercase tracking-wider text-sky-300">Glasses · {clock !== null ? `simulated ${fmt(clock)}` : "live"}</h2>
-            {nextNudge && <p className="mb-2 text-xs text-slate-400">Next nudge at {fmt(nextNudge.at_min)}</p>}
-            <ul className="space-y-1.5 text-sm" aria-live="assertive">
-              {log.map((l, i) => <li key={i} className={i === 0 ? "font-bold" : "text-slate-400"}>{l}</li>)}
+          <section aria-label="Glasses nudges" className="border-t-2 border-ink pt-4">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="eyebrow">Glasses transcript</h2>
+              <span className="text-sm text-ink-2">{clock !== null ? <>simulated <span className="numeral text-lg text-ink">{fmt(clock)}</span></> : "live"}</span>
+            </div>
+            {nextNudge && <p className="mt-1 text-sm text-ink-2">Next nudge at <span className="tabular-nums">{fmt(nextNudge.at_min)}</span></p>}
+            <ul className="mt-3 divide-y divide-rule border-y border-rule text-sm" aria-live="assertive">
+              {log.map((l, i) => <li key={i} className={`py-2 font-mono text-[0.85rem] leading-relaxed ${i === 0 ? "font-bold text-ink" : "text-ink-2"}`}>{l}</li>)}
             </ul>
           </section>
         )}
       </aside>
-      <main className="relative min-h-[50vh] flex-1 overflow-hidden">
+      <main className="relative min-h-[50vh] flex-1 overflow-hidden border-t border-rule lg:border-t-0">
         {city && <RouteMap center={city.center} best={line.length ? line : undefined} markers={markers} />}
       </main>
     </div>

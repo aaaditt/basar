@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   City, LatLon, ProfileId, RouteResponse, StoredReport,
@@ -12,8 +11,9 @@ import { OfflineRouter, OfflineRoute } from "@/lib/offlineRouter";
 import { loadBundle, saveBundle } from "@/lib/bundleStore";
 import { briefing, speak, stopSpeaking } from "@/lib/speech";
 import type { MapMarker } from "./RouteMap";
+import AppHeader from "@/components/ui/AppHeader";
 
-const RouteMap = dynamic(() => import("./RouteMap"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse bg-slate-900" /> });
+const RouteMap = dynamic(() => import("./RouteMap"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse bg-paper-2" /> });
 
 const PROFILES: { id: ProfileId; label: string; hint: string }[] = [
   { id: "wheelchair", label: "Wheelchair", hint: "Step-free, curb cuts, smooth surfaces" },
@@ -175,70 +175,79 @@ export default function RouteLab() {
   const pointName = (p: LatLon | null) =>
     !p || !city ? "—" : Object.entries(city.demo_points).find(([, v]) => v.lat === p.lat && v.lon === p.lon)?.[0] ?? `Pinned ${p.lat.toFixed(4)}, ${p.lon.toFixed(4)}`;
 
+  const input = "min-w-0 flex-1 rounded-md border border-ink-2 bg-paper px-3 py-2.5 text-ink";
+  const secondaryBtn = "rounded-md border border-ink/30 bg-paper px-3 py-2.5 text-sm font-bold text-ink hover:border-ink hover:bg-paper-2";
+
   return (
-    <div className="flex h-dvh flex-col bg-[#0b0f19] text-slate-100 lg:flex-row">
-      <aside className="flex w-full flex-col gap-5 overflow-y-auto p-5 lg:w-[460px] lg:shrink-0" aria-label="Route planner">
-        <header className="flex items-baseline justify-between">
-          <h1 className="text-2xl font-bold tracking-tight">Baseera <span className="text-amber-400">Route Lab</span></h1>
-          <nav className="flex gap-3 text-sm text-slate-400"><Link href="/plan" className="hover:underline">Planner</Link><Link href="/indoor" className="hover:underline">Indoors</Link><Link href="/insights" className="hover:underline">Insights</Link></nav>
-          <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${bundleAt ? "bg-emerald-500/15 text-emerald-300" : "bg-slate-800 text-slate-400"}`}>
-            {bundleAt ? "Offline ready" : "Online only"}
+    <div className="flex h-dvh flex-col bg-paper text-ink lg:flex-row">
+      <aside className="flex w-full flex-col overflow-y-auto border-rule px-5 pb-8 pt-5 lg:w-[460px] lg:shrink-0 lg:border-r" aria-label="Route planner">
+        <AppHeader title="Least-resistance routes">
+          <span className={`rounded-md border px-2 py-1 text-xs font-bold ${bundleAt ? "border-teal bg-teal-2 text-teal" : "border-rule bg-paper-2 text-ink-2"}`}>
+            <span aria-hidden>{bundleAt ? "✓ " : "○ "}</span>{bundleAt ? "Offline ready" : "Online only"}
           </span>
-        </header>
+        </AppHeader>
 
-        {apiError && <p role="alert" className="rounded-lg border border-red-500/50 bg-red-500/10 p-3 text-sm">{apiError}</p>}
+        {apiError && <p role="alert" className="mt-5 border-l-4 border-oxide bg-oxide-2 p-3 text-sm text-ink"><strong className="text-oxide">Service offline. </strong>{apiError}</p>}
 
-        <fieldset className="flex gap-2" aria-label="City">
-          {cities && Object.entries(cities).map(([id, c]) => (
+        <fieldset className="mt-5 grid grid-cols-2 border-y border-rule" aria-label="City">
+          {cities && Object.entries(cities).map(([id, c], i) => (
             <button key={id} onClick={() => selectCity(id, cities)} aria-pressed={cityId === id}
-              className={`flex-1 rounded-xl border px-3 py-3 text-left transition ${cityId === id ? "border-amber-400 bg-amber-400/10" : "border-slate-700 hover:border-slate-500"}`}>
-              <span className="block font-bold">{c.name}</span>
-              <span className="text-xs text-slate-400">{c.country === "AE" ? "Heat-aware routing" : "Dense accessibility data"}</span>
+              className={`relative px-3 py-3 text-left transition ${i > 0 ? "border-l border-rule" : ""} ${cityId === id ? "bg-paper-2" : "hover:bg-paper-2"}`}>
+              {cityId === id && <span className="absolute inset-x-0 top-0 h-1 bg-saffron" aria-hidden />}
+              <span className="block font-display text-xl font-semibold leading-tight">{c.name}</span>
+              <span className="text-xs text-ink-2">{c.country === "AE" ? "Heat-aware routing" : "Dense accessibility data"}</span>
             </button>
           ))}
         </fieldset>
 
-        <fieldset>
-          <legend className="mb-2 text-sm font-bold uppercase tracking-wider text-slate-400">Mobility profile</legend>
+        <fieldset className="mt-5">
+          <legend className="eyebrow mb-2">Mobility profile</legend>
           <div className="grid grid-cols-3 gap-2">
             {PROFILES.map((p) => (
               <button key={p.id} onClick={() => setProfile(p.id)} aria-pressed={profile === p.id} title={p.hint}
-                className={`rounded-xl border px-2 py-3 text-sm font-bold transition ${profile === p.id ? "border-amber-400 bg-amber-400 text-[#0b0f19]" : "border-slate-700 hover:border-slate-500"}`}>
+                className={`rounded-md border px-2 py-2.5 text-sm font-bold transition ${profile === p.id ? "border-ink bg-saffron text-ink" : "border-ink/30 bg-paper text-ink hover:border-ink"}`}>
                 {p.label}
               </button>
             ))}
           </div>
+          <p className="mt-2 text-xs text-ink-2">{PROFILES.find((p) => p.id === profile)?.hint}</p>
         </fieldset>
 
+        <div className="mt-5 border-t border-rule pt-4">
         <fieldset className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 text-sm">
-          <legend className="mb-2 text-sm font-bold uppercase tracking-wider text-slate-400">Live conditions</legend>
-          <label htmlFor="temp">Temp</label>
-          <input id="temp" type="range" min={-5} max={48} value={ctx.temperature_c} onChange={(e) => setCtx({ ...ctx, temperature_c: +e.target.value })} className="accent-amber-400" />
-          <output htmlFor="temp" className={`w-14 text-right font-bold ${ctx.temperature_c >= 32 ? "text-orange-400" : ""}`}>{ctx.temperature_c}°C</output>
+          <legend className="eyebrow mb-2">Live conditions</legend>
+          <label htmlFor="temp" className="font-bold">Temperature</label>
+          <input id="temp" type="range" min={-5} max={48} value={ctx.temperature_c} onChange={(e) => setCtx({ ...ctx, temperature_c: +e.target.value })} className="accent-teal" />
+          <output htmlFor="temp" className={`w-20 text-right font-bold tabular-nums ${ctx.temperature_c >= 32 ? "text-oxide" : ""}`}>
+            {ctx.temperature_c}°C{ctx.temperature_c >= 32 && <span className="block text-[11px] uppercase tracking-wider">Heat</span>}
+          </output>
           <div className="col-span-3 flex gap-2">
             <Toggle on={ctx.raining} onChange={(v) => setCtx({ ...ctx, raining: v })}>Raining</Toggle>
             <Toggle on={ctx.is_dark} onChange={(v) => setCtx({ ...ctx, is_dark: v })}>After dark</Toggle>
             <Toggle on={forceOffline} onChange={setForceOffline}>Airplane mode</Toggle>
           </div>
         </fieldset>
+        </div>
 
-        <section className="grid gap-2" aria-label="Stops">
+        <section className="mt-5 grid gap-2 border-t border-rule pt-4" aria-label="Stops">
+          <h2 className="eyebrow">Trip</h2>
           {city && (["origin", "destination"] as const).map((which) => {
             const val = which === "origin" ? origin : destination;
             const set = which === "origin" ? setOrigin : setDestination;
             const current = Object.entries(city.demo_points).find(([, v]) => v.lat === val?.lat && v.lon === val?.lon)?.[0] ?? "";
             return (
               <div key={which} className="flex items-center gap-2">
-                <span className={`h-3 w-3 shrink-0 rounded-full ${which === "origin" ? "bg-green-500" : "bg-amber-400"}`} aria-hidden />
+                <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-ink text-[11px] font-bold ${which === "origin" ? "bg-teal text-paper" : "bg-saffron text-ink"}`} aria-hidden>
+                  {which === "origin" ? "A" : "B"}
+                </span>
                 <label className="sr-only" htmlFor={which}>{which === "origin" ? "Start" : "Destination"}</label>
-                <select id={which} value={current} onChange={(e) => set(city.demo_points[e.target.value])}
-                  className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5">
+                <select id={which} value={current} onChange={(e) => set(city.demo_points[e.target.value])} className={input}>
                   {!current && <option value="">{pointName(val)}</option>}
                   {Object.keys(city.demo_points).map((n) => <option key={n} value={n}>{n}</option>)}
                 </select>
                 <button onClick={() => setPick(pick === which ? null : which)} aria-pressed={pick === which}
-                  className="rounded-lg border border-slate-700 px-3 py-2.5 text-sm hover:border-slate-500 aria-pressed:border-amber-400">
-                  Pin
+                  className={`rounded-md border px-3 py-2.5 text-sm font-bold ${pick === which ? "border-ink bg-saffron text-ink" : "border-ink/30 bg-paper text-ink hover:border-ink"}`}>
+                  {pick === which ? "Pinning…" : "Pin on map"}
                 </button>
               </div>
             );
@@ -246,88 +255,112 @@ export default function RouteLab() {
         </section>
 
         <div aria-live="polite" className="sr-only">{status}</div>
-        {busy && <p className="text-sm text-amber-300" role="status">{busy}</p>}
-        {error && <p role="alert" className="rounded-lg border border-red-500/50 bg-red-500/10 p-3 text-sm">{error}</p>}
+        {busy && <p className="mt-4 flex items-center gap-2 text-sm text-ink-2" role="status"><span className="h-2 w-2 animate-pulse rounded-full bg-saffron" aria-hidden />{busy}</p>}
+        {error && <p role="alert" className="mt-4 border-l-4 border-oxide bg-oxide-2 p-3 text-sm text-ink"><strong className="text-oxide">Error. </strong>{error}</p>}
 
         {shown && (
-          <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4" aria-label="Route result">
-            <div className="flex items-center gap-4">
+          <section className="mt-6 border-t-2 border-ink pt-4" aria-label="Route result">
+            <h2 className="eyebrow">{offline ? "On-device route" : "Least-resistance route"}</h2>
+            <div className="mt-3 flex items-center gap-5">
               <ScoreRing score={shown.ease_score} />
-              <dl className="grid flex-1 grid-cols-2 gap-x-4 gap-y-1 text-sm">
-                <dt className="text-slate-400">Realistic ETA</dt><dd className="font-bold">{Math.round(shown.eta_min)} min</dd>
-                <dt className="text-slate-400">Distance</dt><dd className="font-bold">{Math.round(shown.length_m)} m</dd>
-                {best && <><dt className="text-slate-400">Data confidence</dt>
-                  <dd className={`font-bold ${best.confidence !== null && best.confidence < 0.6 ? "text-orange-400" : ""}`}>{best.confidence === null ? "n/a" : `${Math.round(best.confidence * 100)}%`}</dd></>}
-                {offline && <><dt className="text-slate-400">Computed</dt><dd className="font-bold text-emerald-300">On-device</dd></>}
+              <dl className="grid flex-1 grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+                <dt className="text-ink-2">Realistic ETA</dt><dd className="text-right font-bold tabular-nums">{Math.round(shown.eta_min)} min</dd>
+                <dt className="text-ink-2">Distance</dt><dd className="text-right font-bold tabular-nums">{Math.round(shown.length_m)} m</dd>
+                {best && <><dt className="text-ink-2">Data confidence</dt>
+                  <dd className={`text-right font-bold tabular-nums ${best.confidence !== null && best.confidence < 0.6 ? "text-oxide" : ""}`}>
+                    {best.confidence === null ? "n/a" : `${Math.round(best.confidence * 100)}%`}{best.confidence !== null && best.confidence < 0.6 && " (low)"}
+                  </dd></>}
+                {offline && <><dt className="text-ink-2">Computed</dt><dd className="text-right font-bold text-teal">✓ On-device</dd></>}
               </dl>
             </div>
 
             {result && (
               <>
-                <p className="mt-4 text-base leading-snug">{result.comparison.summary}</p>
-                <table className="mt-4 w-full text-sm">
+                <p className="mt-5 font-display text-lg leading-snug">{result.comparison.summary}</p>
+                <table className="mt-4 w-full border-collapse text-sm tabular-nums">
                   <caption className="sr-only">Least-resistance route compared with shortest route</caption>
-                  <thead><tr className="text-left text-slate-400"><th className="font-normal"><span className="sr-only">Measure</span></th><th className="font-normal">Easiest</th><th className="font-normal">Shortest</th></tr></thead>
+                  <thead>
+                    <tr className="border-b border-ink text-left">
+                      <th className="pb-1.5 font-normal"><span className="sr-only">Measure</span></th>
+                      <th className="pb-1.5 text-right"><span className="eyebrow">Easiest</span></th>
+                      <th className="pb-1.5 text-right"><span className="eyebrow">Shortest</span></th>
+                    </tr>
+                  </thead>
                   <tbody>
-                    <tr><th className="py-1 text-left font-normal text-slate-400">Ease</th><td className="font-bold text-amber-300">{result.best.ease_score}</td><td>{result.shortest.blocked_by.length ? <span className="text-red-400">Impassable</span> : result.shortest.ease_score}</td></tr>
-                    <tr><th className="py-1 text-left font-normal text-slate-400">ETA</th><td>{Math.round(result.best.eta_min)} min</td><td>{Math.round(result.shortest.eta_min)} min</td></tr>
-                    <tr><th className="py-1 text-left font-normal text-slate-400">Length</th><td>{Math.round(result.best.length_m)} m</td><td>{Math.round(result.shortest.length_m)} m</td></tr>
+                    <tr className="border-b border-rule">
+                      <th className="py-2 text-left font-normal text-ink-2">Ease</th>
+                      <td className="py-2 text-right"><span className="numeral text-xl">{result.best.ease_score}</span></td>
+                      <td className="py-2 text-right">{result.shortest.blocked_by.length
+                        ? <span className="font-bold text-oxide"><span aria-hidden>✕ </span>Impassable</span>
+                        : <span className="numeral text-xl">{result.shortest.ease_score}</span>}</td>
+                    </tr>
+                    <tr className="border-b border-rule"><th className="py-2 text-left font-normal text-ink-2">ETA</th><td className="py-2 text-right font-bold">{Math.round(result.best.eta_min)} min</td><td className="py-2 text-right">{Math.round(result.shortest.eta_min)} min</td></tr>
+                    <tr className="border-b border-rule"><th className="py-2 text-left font-normal text-ink-2">Length</th><td className="py-2 text-right font-bold">{Math.round(result.best.length_m)} m</td><td className="py-2 text-right">{Math.round(result.shortest.length_m)} m</td></tr>
                   </tbody>
                 </table>
                 <Ledger title="Why this route" items={[...result.comparison.avoided.map((a) => ({ ...a, prefix: "Avoids" })), ...result.comparison.gained.map((g) => ({ ...g, kind: "good" as const, prefix: "Uses" }))]} />
                 {result.best.confidence_detail.length > 0 && (
-                  <ul className="mt-3 space-y-1 text-xs text-slate-400">
-                    {result.best.confidence_detail.map((c) => (
-                      <li key={c.label} className="flex items-center gap-2"><span className="w-40">{c.label}</span>
-                        <span className="h-1.5 flex-1 overflow-hidden rounded bg-slate-800"><span className="block h-full bg-sky-400" style={{ width: `${c.coverage * 100}%` }} /></span>
-                        <span className="w-9 text-right">{Math.round(c.coverage * 100)}%</span></li>
-                    ))}
-                  </ul>
+                  <div className="mt-5">
+                    <h3 className="eyebrow mb-1.5">Data coverage</h3>
+                    <ul className="space-y-1.5 text-xs text-ink-2">
+                      {result.best.confidence_detail.map((c) => (
+                        <li key={c.label} className="flex items-center gap-2"><span className="w-40">{c.label}</span>
+                          <span className="h-1.5 flex-1 overflow-hidden bg-paper-3"><span className="block h-full bg-teal" style={{ width: `${c.coverage * 100}%` }} /></span>
+                          <span className="w-9 text-right font-bold tabular-nums text-ink">{Math.round(c.coverage * 100)}%</span></li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
                 {result.best.dest_snap_m > 25 && (
-                  <p className="mt-3 text-xs text-orange-300">Nearest accessible point is {result.best.dest_snap_m} m from your pin.</p>
+                  <p className="mt-3 text-xs text-oxide"><span aria-hidden>! </span>Nearest accessible point is {result.best.dest_snap_m} m from your pin.</p>
                 )}
               </>
             )}
             {offline && <Ledger title="On this route" items={offline.ledger.map((l) => ({ ...l, prefix: "" }))} />}
 
-            <div className="mt-4 flex flex-wrap gap-2">
-              {result && <button onClick={speakBriefing} className="rounded-lg bg-amber-400 px-4 py-2.5 font-bold text-[#0b0f19] hover:bg-amber-300">▶ Speak briefing</button>}
-              <button onClick={stopSpeaking} className="rounded-lg border border-slate-700 px-3 py-2.5 text-sm">Stop</button>
-              <button onClick={download} className="rounded-lg border border-slate-700 px-3 py-2.5 text-sm hover:border-emerald-400">⤓ Save offline</button>
+            <div className="mt-5 flex flex-wrap gap-2">
+              {result && <button onClick={speakBriefing} className="rounded-md bg-ink px-4 py-2.5 font-bold text-paper hover:bg-ink-2">Speak briefing</button>}
+              <button onClick={stopSpeaking} className={secondaryBtn}>Stop speaking</button>
+              <button onClick={download} className={secondaryBtn}>Save for offline</button>
             </div>
           </section>
         )}
 
         {best && (
-          <section aria-label="Turn-by-turn steps">
-            <h2 className="mb-2 text-sm font-bold uppercase tracking-wider text-slate-400">Turn-by-turn ({best.steps.length})</h2>
-            <ol className="space-y-1.5 text-sm">
-              {best.steps.map((s, i) => (
-                <li key={i}>
-                  <button onClick={() => speak(s.text)} className={`w-full rounded-lg px-3 py-2 text-left hover:bg-slate-800 ${s.instruction === "Cross the street" ? "border-l-4 border-sky-400 bg-slate-900" : ""}`}>
-                    {s.text}
-                  </button>
-                </li>
-              ))}
+          <section className="mt-6 border-t border-rule pt-4" aria-label="Turn-by-turn steps">
+            <h2 className="eyebrow mb-2">Turn-by-turn · {best.steps.length} steps</h2>
+            <ol className="text-sm">
+              {best.steps.map((s, i) => {
+                const crossing = s.instruction === "Cross the street";
+                return (
+                  <li key={i} className="border-b border-rule last:border-b-0">
+                    <button onClick={() => speak(s.text)} className={`flex w-full gap-3 px-2 py-2.5 text-left hover:bg-paper-2 ${crossing ? "bg-saffron-2" : ""}`}>
+                      <span className="w-6 shrink-0 text-right font-bold tabular-nums text-ink-2" aria-hidden>{i + 1}</span>
+                      <span>{crossing && <span className="eyebrow mr-1.5 text-ink">Crossing</span>}{s.text}</span>
+                    </button>
+                  </li>
+                );
+              })}
             </ol>
           </section>
         )}
 
-        <section className="rounded-2xl border border-slate-800 p-4" aria-label="Report an obstacle">
-          <h2 className="mb-2 text-sm font-bold uppercase tracking-wider text-slate-400">Living map · {reports.length} active reports</h2>
+        <section className="mt-6 border-t border-rule pt-4" aria-label="Report an obstacle">
+          <h2 className="eyebrow mb-2">Living map · {reports.length} active reports</h2>
           <div className="flex gap-2">
             <label htmlFor="rk" className="sr-only">Obstacle type</label>
-            <select id="rk" value={reportKind} onChange={(e) => setReportKind(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm">
+            <select id="rk" value={reportKind} onChange={(e) => setReportKind(e.target.value)} className={`${input} text-sm`}>
               {REPORT_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
             <button onClick={() => setPick(pick === "report" ? null : "report")} aria-pressed={pick === "report"}
-              className="rounded-lg border border-red-500/60 px-3 py-2.5 text-sm font-bold text-red-300 aria-pressed:bg-red-500/20">Report on map</button>
+              className={`rounded-md border px-3 py-2.5 text-sm font-bold ${pick === "report" ? "border-oxide bg-oxide text-paper" : "border-oxide bg-paper text-oxide hover:bg-oxide-2"}`}>
+              {pick === "report" ? "Tap the map…" : "Report on map"}
+            </button>
           </div>
         </section>
       </aside>
 
-      <main className="relative min-h-[50vh] flex-1 overflow-hidden">
+      <main className="relative min-h-[50vh] flex-1 overflow-hidden border-t border-rule lg:border-t-0">
         {city && (
           <RouteMap center={city.center} best={shown?.geometry} shortest={result && !result.comparison.same_route ? result.shortest.geometry : undefined}
             markers={markers} onPick={pick ? onPick : undefined}
@@ -341,23 +374,25 @@ export default function RouteLab() {
 function Toggle({ on, onChange, children }: { on: boolean; onChange: (v: boolean) => void; children: React.ReactNode }) {
   return (
     <button role="switch" aria-checked={on} onClick={() => onChange(!on)}
-      className={`flex-1 rounded-lg border px-2 py-2 text-sm font-bold transition ${on ? "border-sky-400 bg-sky-400/15 text-sky-200" : "border-slate-700 text-slate-300"}`}>
+      className={`flex flex-1 items-center justify-center gap-1.5 rounded-md border px-2 py-2 text-sm font-bold transition ${on ? "border-ink bg-saffron text-ink" : "border-ink/30 bg-paper text-ink hover:border-ink"}`}>
+      <span aria-hidden className="text-xs">{on ? "●" : "○"}</span>
       {children}
     </button>
   );
 }
 
 function ScoreRing({ score }: { score: number }) {
-  const color = score >= 85 ? "#34d399" : score >= 65 ? "#f5a524" : score > 0 ? "#f97316" : "#ef4444";
-  const c = 2 * Math.PI * 34;
+  const color = score >= 85 ? "#0b5c63" : score >= 65 ? "#16181d" : "#9f3519";
+  const c = 2 * Math.PI * 36;
   return (
-    <div className="relative h-24 w-24 shrink-0" role="img" aria-label={`Ease score ${score} out of 100`}>
+    <div className="relative h-28 w-28 shrink-0" role="img" aria-label={`Ease score ${score} out of 100`}>
       <svg viewBox="0 0 80 80" className="h-full w-full -rotate-90">
-        <circle cx="40" cy="40" r="34" stroke="#1e293b" strokeWidth="8" fill="none" />
-        <circle cx="40" cy="40" r="34" stroke={color} strokeWidth="8" fill="none" strokeLinecap="round" strokeDasharray={`${(c * score) / 100} ${c}`} />
+        <circle cx="40" cy="40" r="36" stroke="#c9bfac" strokeWidth="2" fill="none" />
+        <circle cx="40" cy="40" r="36" stroke={color} strokeWidth="3.5" fill="none" strokeDasharray={`${(c * score) / 100} ${c}`} />
       </svg>
       <span className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-2xl font-bold">{score}</span><span className="text-[10px] uppercase tracking-wider text-slate-400">ease</span>
+        <span className="numeral text-[2.6rem] leading-none">{score}</span>
+        <span className="eyebrow mt-1 text-[10px]">Ease / 100</span>
       </span>
     </div>
   );
@@ -366,15 +401,15 @@ function ScoreRing({ score }: { score: number }) {
 function Ledger({ title, items }: { title: string; items: { id: string; label: string; label_plural: string; amount: number; unit: string; kind: string; prefix: string }[] }) {
   if (!items.length) return null;
   const icon = (k: string) => (k === "good" ? "✓" : k === "uncertain" ? "?" : "✕");
-  const tone = (k: string) => (k === "good" ? "text-emerald-300" : k === "uncertain" ? "text-sky-300" : "text-orange-300");
+  const tone = (k: string) => (k === "good" ? "text-teal" : k === "uncertain" ? "text-ink-2" : "text-oxide");
   return (
-    <div className="mt-4">
-      <h2 className="mb-1.5 text-xs font-bold uppercase tracking-wider text-slate-400">{title}</h2>
-      <ul className="space-y-1 text-sm">
+    <div className="mt-5">
+      <h3 className="eyebrow mb-1.5">{title}</h3>
+      <ul className="text-sm">
         {items.slice(0, 8).map((it) => (
-          <li key={it.prefix + it.id} className="flex gap-2">
-            <span className={`w-4 font-bold ${tone(it.kind)}`} aria-hidden>{icon(it.kind)}</span>
-            <span>{it.prefix && <span className="text-slate-400">{it.prefix} </span>}
+          <li key={it.prefix + it.id} className="flex gap-2.5 border-b border-rule py-1.5 last:border-b-0">
+            <span className={`w-4 shrink-0 text-center font-bold ${tone(it.kind)}`} aria-hidden>{icon(it.kind)}</span>
+            <span>{it.prefix && <span className={`font-bold ${tone(it.kind)}`}>{it.prefix} </span>}
               {it.unit === "m" ? `${it.amount} m of ${it.label}` : `${it.amount} ${it.amount === 1 ? it.label : it.label_plural}`}</span>
           </li>
         ))}

@@ -9,8 +9,8 @@ import type { Fix, Insights, LatLon } from "@/lib/api";
 maplibregl.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 const STYLE = "https://tiles.openfreemap.org/styles/positron";
 
-/** One-hue sequential ramp (validated blue, light -> dark = smooth -> hard). */
-export const RAMP: [number, string][] = [[0, "#cce3fd"], [20, "#9dc8f7"], [40, "#519ced"], [60, "#2370cd"], [80, "#0f4a96"], [100, "#0e3d7e"]];
+/** One-hue sequential ramp (warm umber on paper, light -> dark = smooth -> hard going). */
+export const RAMP: [number, string][] = [[0, "#efe4cf"], [20, "#d9b98a"], [40, "#b8834f"], [60, "#8a5232"], [80, "#5c2e1c"], [100, "#2b160e"]];
 export type Layer = "friction" | "gaps";
 
 /** Raw 0-100 value per cell for a layer (higher = worse), or null when unknown. */
@@ -29,10 +29,16 @@ export function domainOf(values: (number | null)[]): [number, number] {
 const esc = (v: unknown) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 // Inline so the markers never depend on stylesheet loading order.
+// Default: ink disc, paper numeral. Selected: saffron disc, ink numeral, larger.
 const MARKER = {
-  width: "28px", height: "28px", borderRadius: "9999px", background: "#f5a524", color: "#0b0f19",
-  font: "700 13px/1 var(--font-sans), system-ui, sans-serif", border: "2px solid #0b0f19",
-  boxShadow: "0 0 0 2px #fff", cursor: "pointer", display: "grid", placeItems: "center", padding: "0",
+  width: "28px", height: "28px", borderRadius: "9999px", background: "#16181d", color: "#f3eee4",
+  font: "700 13px/1 var(--font-display), Georgia, serif", border: "2px solid #f3eee4",
+  boxShadow: "0 0 0 1px #16181d, 0 1px 3px rgba(22,24,29,0.35)", cursor: "pointer", display: "grid", placeItems: "center", padding: "0",
+};
+const MARKER_ON = {
+  width: "38px", height: "38px", background: "#e3a23b", color: "#16181d",
+  font: "700 16px/1 var(--font-display), Georgia, serif", border: "2px solid #16181d",
+  boxShadow: "0 0 0 3px #f3eee4, 0 0 0 5px #16181d",
 };
 
 const empty = { type: "FeatureCollection" as const, features: [] };
@@ -58,11 +64,11 @@ export default function InsightsMap({ center, data, layer, fixes, focus, onFix }
         filter: ["!=", ["get", "v"], null],
         paint: {
           "fill-color": ["interpolate", ["linear"], ["get", "v"], ...RAMP.flat()] as unknown as maplibregl.ExpressionSpecification,
-          "fill-opacity": 0.62,
+          "fill-opacity": 0.7,
         },
       });
-      m.addLayer({ id: "cells-gap", type: "line", source: "cells", paint: { "line-color": "#ffffff", "line-width": 1 } });
-      m.addLayer({ id: "cells-hover", type: "line", source: "cells", paint: { "line-color": "#0b0f19", "line-width": 2.5 }, filter: ["==", ["id"], -1] });
+      m.addLayer({ id: "cells-gap", type: "line", source: "cells", paint: { "line-color": "#f3eee4", "line-width": 1 } });
+      m.addLayer({ id: "cells-hover", type: "line", source: "cells", paint: { "line-color": "#16181d", "line-width": 2.5 }, filter: ["==", ["id"], -1] });
       const pop = new maplibregl.Popup({ closeButton: false, closeOnClick: false, maxWidth: "260px" });
       m.on("mousemove", "cells", (e) => {
         const f = e.features?.[0];
@@ -72,8 +78,8 @@ export default function InsightsMap({ center, data, layer, fixes, focus, onFix }
         const issues = JSON.parse(String(p.issues ?? "[]")) as string[];
         const cov = p.coverage === null || p.coverage === undefined || p.coverage === "null" ? "n/a" : `${Math.round(Number(p.coverage) * 100)}%`;
         pop.setLngLat(e.lngLat).setHTML(
-          `<div style="font:13px/1.4 system-ui,sans-serif;color:#0b0f19"><strong>Ease ${esc(p.ease)}/100</strong> · data ${esc(cov)}<br>${esc(p.street_m)} m of paths${Number(p.blocked) ? ` · <b>${Number(p.blocked)} barrier${Number(p.blocked) > 1 ? "s" : ""}</b>` : ""}` +
-          (issues.length ? `<br><span style="color:#475569">${issues.map(esc).join("<br>")}</span>` : "") + "</div>",
+          `<div style="font:13px/1.45 var(--font-sans),system-ui,sans-serif;color:#16181d"><strong>Ease ${esc(p.ease)}/100</strong> · data ${esc(cov)}<br>${esc(p.street_m)} m of paths${Number(p.blocked) ? ` · <b>${Number(p.blocked)} barrier${Number(p.blocked) > 1 ? "s" : ""}</b>` : ""}` +
+          (issues.length ? `<br><span style="color:#4b5059">${issues.map(esc).join("<br>")}</span>` : "") + "</div>",
         ).addTo(m);
         m.getCanvas().style.cursor = "crosshair";
       });
@@ -116,10 +122,13 @@ export default function InsightsMap({ center, data, layer, fixes, focus, onFix }
     if (focus === null || !fixes[focus]) return;
     map.current?.flyTo({ center: [fixes[focus].lon, fixes[focus].lat], zoom: 17, duration: 900 });
     markers.current.forEach((mk, i) => {
-      const s = mk.getElement().style;
-      s.boxShadow = i === focus ? "0 0 0 3px #fff, 0 0 0 6px #0b0f19" : MARKER.boxShadow;
-      s.width = s.height = i === focus ? "36px" : MARKER.width;
-      mk.getElement().parentElement?.appendChild(mk.getElement()); // bring to front
+      const on = i === focus;
+      Object.assign(mk.getElement().style, on ? MARKER_ON : {
+        width: MARKER.width, height: MARKER.height, background: MARKER.background, color: MARKER.color,
+        font: MARKER.font, border: MARKER.border, boxShadow: MARKER.boxShadow,
+      });
+      if (on) mk.getElement().setAttribute("aria-current", "true"); else mk.getElement().removeAttribute("aria-current");
+      if (on) mk.getElement().parentElement?.appendChild(mk.getElement()); // bring to front
     });
   }, [focus, fixes]);
 

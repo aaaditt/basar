@@ -43,15 +43,16 @@ export default function RouteMap({ center, best, shortest, markers, onPick, pick
       m.addSource("shortest", { type: "geojson", data: line() });
       m.addSource("best", { type: "geojson", data: line() });
       m.addSource("markers", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-      m.addLayer({ id: "shortest", type: "line", source: "shortest", paint: { "line-color": "#64748b", "line-width": 4, "line-dasharray": [1.5, 1.5] }, layout: { "line-cap": "round" } });
-      m.addLayer({ id: "best-casing", type: "line", source: "best", paint: { "line-color": "#0b0f19", "line-width": 9 }, layout: { "line-cap": "round", "line-join": "round" } });
-      m.addLayer({ id: "best", type: "line", source: "best", paint: { "line-color": "#f5a524", "line-width": 5.5 }, layout: { "line-cap": "round", "line-join": "round" } });
+      m.addLayer({ id: "shortest", type: "line", source: "shortest", paint: { "line-color": "#4b5059", "line-width": 3.5, "line-dasharray": [1.6, 1.4] }, layout: { "line-cap": "round" } });
+      m.addLayer({ id: "best-casing", type: "line", source: "best", paint: { "line-color": "#16181d", "line-width": 9 }, layout: { "line-cap": "round", "line-join": "round" } });
+      m.addLayer({ id: "best", type: "line", source: "best", paint: { "line-color": "#e3a23b", "line-width": 5 }, layout: { "line-cap": "round", "line-join": "round" } });
       m.addLayer({
         id: "markers", type: "circle", source: "markers",
         paint: {
           "circle-radius": ["match", ["get", "kind"], "origin", 9, "destination", 9, "report", 8, 5],
-          "circle-color": ["match", ["get", "kind"], "origin", "#22c55e", "destination", "#f5a524", "crossing_good", "#38bdf8", "crossing_bad", "#f97316", "report", "#ef4444", "#fff"],
-          "circle-stroke-color": "#0b0f19", "circle-stroke-width": 2,
+          "circle-color": ["match", ["get", "kind"], "origin", "#0b5c63", "destination", "#e3a23b", "crossing_good", "#0b5c63", "crossing_bad", "#9f3519", "report", "#9f3519", "#f3eee4"],
+          "circle-stroke-color": ["match", ["get", "kind"], "destination", "#16181d", "report", "#16181d", "#f3eee4"],
+          "circle-stroke-width": ["match", ["get", "kind"], "destination", 2.5, "report", 2.5, "origin", 3, 2],
         },
       });
       ready.current = true;
@@ -87,18 +88,19 @@ export default function RouteMap({ center, best, shortest, markers, onPick, pick
 
   return (
     <div className="relative h-full w-full">
-      <div ref={el} className="h-full w-full" role="application" aria-label="Map showing the least-resistance route in amber and the shortest route dashed grey" />
+      <div ref={el} className="h-full w-full" role="application" aria-label="Map showing the least-resistance route as a saffron line outlined in black and the shortest route as a dashed grey line" />
       {pickHint && (
-        <div className="pointer-events-none absolute left-1/2 top-4 -translate-x-1/2 rounded-full bg-[#0b0f19]/90 px-4 py-2 text-sm font-bold text-amber-300 shadow-lg" aria-live="polite">
+        <div className="pointer-events-none absolute left-1/2 top-4 -translate-x-1/2 rounded-md border-2 border-ink bg-saffron px-4 py-2 text-sm font-bold text-ink shadow-[0_2px_0_#16181d]" aria-live="polite">
           {pickHint}
         </div>
       )}
-      <div className="absolute bottom-3 left-3 flex flex-col gap-1 rounded-lg bg-[#0b0f19]/85 p-3 text-xs text-slate-200" aria-hidden>
-        <span><i className="mr-2 inline-block h-1.5 w-6 rounded bg-amber-400 align-middle" />Least resistance</span>
-        <span><i className="mr-2 inline-block h-0 w-6 border-t-2 border-dashed border-slate-400 align-middle" />Shortest</span>
-        <span><i className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-sky-400 align-middle" />Accessible crossing</span>
-        <span><i className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-orange-500 align-middle" />Crossing to note</span>
-        <span><i className="mr-2 inline-block h-2.5 w-2.5 rounded-full bg-red-500 align-middle" />Crowd report</span>
+      <div className="absolute bottom-3 left-3 flex flex-col gap-1.5 rounded-md border border-ink bg-paper/95 px-3 py-2.5 text-xs text-ink shadow-[0_1px_0_#16181d]" aria-hidden>
+        <span className="eyebrow text-[10px]">Key</span>
+        <span className="flex items-center gap-2"><i className="inline-block h-[7px] w-7 border-y-2 border-ink bg-saffron" />Least resistance</span>
+        <span className="flex items-center gap-2"><i className="inline-block h-0 w-7 border-t-[3px] border-dashed border-ink-2" />Shortest</span>
+        <span className="flex items-center gap-2"><i className="inline-block h-2.5 w-2.5 rounded-full border border-paper bg-teal outline outline-1 outline-ink" />Accessible crossing</span>
+        <span className="flex items-center gap-2"><i className="inline-block h-2.5 w-2.5 rounded-full border border-paper bg-oxide outline outline-1 outline-ink" />Crossing to note</span>
+        <span className="flex items-center gap-2"><i className="inline-block h-3 w-3 rounded-full border-2 border-ink bg-oxide" />Obstacle report</span>
       </div>
     </div>
   );
