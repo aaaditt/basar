@@ -1,0 +1,11 @@
+{
+  "source": "Hand-annotated from the sample clip's frames (no vision key was configured). Regenerate with scripts/bake-sample.ts.",
+  "samples": [
+    { "t_s": 0, "frame": { "landmarks": [], "turn": "none", "level_change": null, "level_via": null } },
+    { "t_s": 4.6, "frame": { "landmarks": [], "turn": "right", "level_change": null, "level_via": null } },
+    { "t_s": 6.6, "frame": { "landmarks": [{ "kind": "door", "label": "Door with notice", "room_number": null, "block": null, "side": "left" }], "turn": "none", "level_change": null, "level_via": null } },
+    { "t_s": 8.0, "frame": { "landmarks": [{ "kind": "room", "label": "Room 215", "room_number": "215", "block": null, "side": "ahead" }], "turn": "none", "level_change": null, "level_via": null } },
+    { "t_s": 13.0, "frame": { "landmarks": [], "turn": "none", "level_change": null, "level_via": null } },
+    { "t_s": 18.0, "frame": { "landmarks": [], "turn": "none", "level_change": null, "level_via": null } }
+  ]
+}

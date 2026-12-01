@@ -12,6 +12,10 @@ import { TraceRecorder, TraceEvent, startSensors } from "@/lib/pdr";
 import { parseVoiceCommand } from "@/lib/indoorVoice";
 import { speak } from "@/lib/speech";
 import FloorPlan from "./FloorPlan";
+import VideoMapper from "./VideoMapper";
+import dynamic from "next/dynamic";
+
+const VenueMap3D = dynamic(() => import("./VenueMap3D"), { ssr: false });
 
 const TARGETS = [["elevator", "Nearest elevator"], ["destination", "My destination"], ["desk", "Help / reception desk"],
   ["toilet", "Accessible toilet"], ["platform", "Platform"], ["exit", "Exit"], ["entrance", "Entrance"]] as const;
@@ -42,6 +46,7 @@ export default function IndoorMemory() {
   const [venue, setVenue] = useState<Venue | null>(null);
   const [level, setLevel] = useState(0);
   const [mode, setMode] = useState<"guide" | "record">("guide");
+  const [view, setView] = useState<"2d" | "3d">("2d");
   const [profile, setProfile] = useState<ProfileId>("wheelchair");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("elevator");
@@ -362,6 +367,12 @@ export default function IndoorMemory() {
 
         {mode === "record" && (
           <section className="space-y-5" aria-label="Record a walk">
+            <VideoMapper venue={venue} onContributed={async (s) => {
+              setSummary(s);
+              if (venue) { await openVenue(venue.id); setVenues(await getVenues(cityId)); }
+              setView("3d");
+              speak(`Thanks! ${s.new_nodes} new landmarks, ${s.merged_nodes} confirmed.`);
+            }} />
             {!venue && (
               <label className="block text-sm font-bold">New venue name
                 <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="e.g. City Clinic, main entrance"
@@ -457,9 +468,13 @@ export default function IndoorMemory() {
                 <button key={l} role="tab" aria-selected={level === l} onClick={() => setLevel(l)}
                   className={`${btn} px-3 py-1.5 text-sm ${level === l ? "border-ink bg-ink text-paper" : "border-ink bg-paper text-ink hover:bg-paper-3"}`}>Level {l}</button>
               ))}
+              <button onClick={() => setView(view === "2d" ? "3d" : "2d")} aria-pressed={view === "3d"}
+                className={`${btn} px-3 py-1.5 text-sm ${view === "3d" ? "border-ink bg-saffron text-ink" : "border-ink bg-paper text-ink hover:bg-paper-3"}`}>3D</button>
               <span aria-hidden="true" className="ml-auto hidden font-display text-lg font-semibold italic text-ink-2 sm:inline">{venue.name}</span>
             </div>
-            <div className="h-full p-4 pb-14 pt-16"><FloorPlan venue={venue} level={level} path={guide?.path} live={live} /></div>
+            <div className="h-full p-4 pb-14 pt-16">
+              {view === "3d" ? <VenueMap3D venue={venue} path={guide?.path} /> : <FloorPlan venue={venue} level={level} path={guide?.path} live={live} />}
+            </div>
             <p className="absolute bottom-0 left-0 right-0 border-t border-rule bg-paper-2 px-4 py-2 text-xs text-ink-2">
               <b className="text-ink">Key</b> · dashed path: seen once · solid: confirmed by several visitors · ink-cased saffron: your route · dashed ring: live obstacle · ·N = times confirmed
             </p>
