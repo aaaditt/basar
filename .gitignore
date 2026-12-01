@@ -12,3 +12,6 @@ apps/web/public/maplibre/
 services/route/data/*.json
 !services/route/data/venues.json
 docs/video-raw/
+
+.vercel
+.env*

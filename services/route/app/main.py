@@ -123,8 +123,16 @@ def _limit_writes(request: Request) -> None:
     are still self-asserted: a real deployment must bind contributions to authenticated
     devices before votes can be trusted.
     """
+    import os as _os
     import time as _t
     host = request.client.host if request.client else "unknown"
+    # Behind Vercel's edge every socket peer is the proxy, which would make one shared bucket
+    # for all users. Vercel sets x-vercel-forwarded-for itself (clients can't inject it), so
+    # trust it only when actually running on Vercel.
+    if _os.environ.get("VERCEL"):
+        fwd = request.headers.get("x-vercel-forwarded-for") or request.headers.get("x-real-ip")
+        if fwd:
+            host = fwd.split(",")[0].strip()
     now = _t.time()
     recent = [t for t in _writes.get(host, []) if now - t < _WRITE_WINDOW_S]
     if len(recent) >= _WRITE_MAX:
