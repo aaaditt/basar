@@ -1,16 +1,43 @@
 @import "tailwindcss";
 
+/*
+ * Baseera design tokens: "editorial cartography".
+ * Warm paper, deep ink, a single saffron accent; teal = passable / good, oxide = barrier.
+ * Every text pairing here clears WCAG AA (most clear AAA) because the users are low-vision.
+ *   ink   #16181D on paper #F3EEE4  ~15.6:1     ink-2 #4B5059 on paper ~7.3:1
+ *   teal  #0B5C63 on paper ~6.9:1             oxide #9F3519 on paper ~6.2:1
+ * Saffron is a FILL colour only (ink text on saffron ~9:1); never saffron text on paper.
+ */
 @theme inline {
   --font-sans: var(--font-atkinson), system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+
+  --color-paper: #f3eee4;
+  --color-paper-2: #e9e2d4;   /* recessed panels, table stripes */
+  --color-paper-3: #ddd4c2;   /* pressed / hover */
+  --color-rule: #c9bfac;      /* hairlines */
+  --color-ink: #16181d;
+  --color-ink-2: #4b5059;     /* secondary text */
+  --color-saffron: #e3a23b;   /* the one accent: fills, active states, the route line */
+  --color-saffron-2: #f6dfb4; /* tinted backgrounds */
+  --color-teal: #0b5c63;      /* passable / good / verified */
+  --color-teal-2: #d5e7e6;
+  --color-oxide: #9f3519;     /* barrier / blocked / warning */
+  --color-oxide-2: #f3d9cf;
 }
 
-html { background: #0b0f19; color-scheme: dark; }
+html { background: var(--color-paper); color: var(--color-ink); color-scheme: light; }
 body { font-family: var(--font-sans); }
 
-/* Strong, always-visible focus for keyboard and switch-access users. */
-:focus-visible { outline: 3px solid #f5a524; outline-offset: 2px; }
+/* Strong, always-visible focus for keyboard and switch-access users: ink ring + saffron halo. */
+:focus-visible { outline: 3px solid var(--color-ink); outline-offset: 2px; box-shadow: 0 0 0 6px var(--color-saffron); }
+
+/* Small-caps section label used across pages. */
+.eyebrow { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-ink-2); }
+
+/* Display numerals (ease score, KPIs): old-style serif, tabular. */
+.numeral { font-family: var(--font-display); font-variant-numeric: tabular-nums lining-nums; font-weight: 600; letter-spacing: -0.02em; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
-
