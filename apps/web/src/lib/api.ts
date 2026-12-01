@@ -1,7 +1,10 @@
 import type { Context, Weights, Report } from "./model";
 import type { BundleGraph } from "./offlineRouter";
 
-export const ROUTE_API = process.env.NEXT_PUBLIC_ROUTE_API ?? "http://127.0.0.1:8000";
+// Local dev talks to the routing service on :8000; any deployed host (Vercel) reaches it
+// through the same-origin /rapi rewrite in vercel.json.
+export const ROUTE_API = process.env.NEXT_PUBLIC_ROUTE_API
+  ?? (typeof window !== "undefined" && !["localhost", "127.0.0.1"].includes(window.location.hostname) ? "/rapi" : "http://127.0.0.1:8000");
 
 export type ProfileId = "wheelchair" | "blind" | "low_vision";
 export interface LatLon { lat: number; lon: number }
