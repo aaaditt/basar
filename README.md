@@ -8,7 +8,7 @@ keeps working when the signal drops.
 
 **Track: Social good / Inclusion** · Team: Aadit & Abhishekh
 
-**▶ [Demo video](docs/baseera-demo.mp4)** · **[Pitch deck (PDF)](pitch/Baseera-pitch.pdf)** · [PPTX](pitch/Baseera-pitch.pptx) · [Demo script & judge Q&A](docs/SUBMISSION.md)
+**🌐 Live: [baseera-gules.vercel.app](https://baseera-gules.vercel.app)** · **▶ [Demo video](docs/baseera-demo.mp4)** · **[Pitch deck (PDF)](pitch/Baseera-pitch.pdf)** · [PPTX](pitch/Baseera-pitch.pptx) · [Demo script & judge Q&A](docs/SUBMISSION.md)
 
 ![Routes, Berlin: the shortest route is impassable for a wheelchair; Baseera's costs one extra minute](docs/screenshots/route-lab-berlin.png)
 
@@ -132,6 +132,9 @@ All code in this repository was written by the team during the event window. Dem
 ---
 
 ## Run it
+Live deployment: **https://baseera-gules.vercel.app** (Vercel Services: Next.js web + FastAPI routing service under `/rapi`, see `vercel.json`).
+
+To run locally:
 Requirements: Python 3.13 + [uv](https://docs.astral.sh/uv/), Node 20+.
 ```bash
 # 1. routing service (port 8000)

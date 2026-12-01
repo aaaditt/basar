@@ -5,7 +5,7 @@ Recorded walkthrough (captioned, 2 min 10 s): [`docs/baseera-demo.mp4`](baseera-
 
 ---
 
-**Track:** Social good / Inclusion · **Team:** Aadit & Abhishekh (full-stack co-builders) · **Pitch deck:** [`pitch/Baseera-pitch.pdf`](../pitch/Baseera-pitch.pdf)
+**Live:** https://baseera-gules.vercel.app · **Track:** Social good / Inclusion · **Team:** Aadit & Abhishekh (full-stack co-builders) · **Pitch deck:** [`pitch/Baseera-pitch.pdf`](../pitch/Baseera-pitch.pdf)
 
 ## One-liner
 Baseera is a smart-glasses navigation companion that takes blind, low-vision and wheelchair
