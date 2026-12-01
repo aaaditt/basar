@@ -5,6 +5,8 @@ Recorded walkthrough (captioned, 2 min 10 s): [`docs/baseera-demo.mp4`](baseera-
 
 ---
 
+**Track:** Social good / Inclusion · **Team:** Aadit & Abhishekh (full-stack co-builders) · **Pitch deck:** [`pitch/Baseera-pitch.pdf`](../pitch/Baseera-pitch.pdf)
+
 ## One-liner
 Baseera is a smart-glasses navigation companion that takes blind, low-vision and wheelchair
 users along the path of least resistance, remembers the inside of buildings visitors have
@@ -107,7 +109,7 @@ guidance exactly where it matters most: inside stations and malls, and when the 
 "This is the route a map app gives you from Alexanderplatz to the Altes Museum. For a
 wheelchair user it's *impassable*: a raised kerb and a flight of steps. Baseera finds one
 that costs one extra minute, and tells you why." Point at the ease score, the ledger and the
-data confidence. Press **▶ Speak briefing**.
+data confidence. Press **Speak briefing**.
 
 **0:40 · Same model, different city (Dubai)**
 Switch to Downtown Dubai. "It's 38 °C. Baseera prefers shade and air-conditioned links,
@@ -115,7 +117,7 @@ and it's honest that Dubai's kerb data is thin: look at the confidence."
 
 **1:05 · Plan the day (/plan)**
 "I just say my day." Show the itinerary: leave times, the buffer explanation ("+5 min: route
-has unverified accessibility data"). Press **▶ Simulate day** and let one nudge speak:
+has unverified accessibility data"). Press **Simulate day** and let one nudge speak:
 "Leave in 10 minutes for your 11:00 AM at The Dubai Mall…"
 
 **1:40 · Lose the signal**
