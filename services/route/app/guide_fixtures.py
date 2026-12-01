@@ -28,7 +28,12 @@ def build() -> dict:
                     for to in kinds:
                         cases.append({"venue": v["id"], "profile": profile, "from": start, "to": to, "now": now,
                                       "expected": indoor.guide(v, profile, start, to, now=now)})
-    return {"weights": load_weights(), "venues": venues, "cases": cases}
+    room_queries = ["Room 204, Block B", "B-204", "204 block b", "b204", "room 204", "floor 2 room 203", "Room 204 Block C",
+                    "room 999", "205", "Block B 201", "the lift", "Rm. 202"]
+    room_cases = [{"venue": v["id"], "query": q, "parsed": list(indoor.parse_room_query(q)), "node": indoor.find_room(v, q),
+                   "arrival": indoor.arrival_phrase(v["nodes"][r]) if (r := indoor.find_room(v, q)) else None}
+                  for v in venues if any(n.get("room_number") for n in v["nodes"].values()) for q in room_queries]
+    return {"weights": load_weights(), "venues": venues, "cases": cases, "room_cases": room_cases}
 
 
 if __name__ == "__main__":

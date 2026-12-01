@@ -155,3 +155,61 @@ export function guideOffline(v: Venue, weights: Weights, profileName: string, fr
   return { found: true, path, distance_m: pyRound(total), steps, start_warnings,
     avoided_obstacles: obstacles.filter((o) => !path.includes(o.node)) };
 }
+
+// ------------------------------------------------------------------ room finder
+// Port of indoor.py parse_room_query / find_room / arrival_phrase (parity: scripts/indoor.test.ts).
+
+const norm = (s: string | null | undefined) => (s ?? "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+const BLOCK_WORDS = new Set(["block", "blk", "building", "bldg", "wing", "tower"]);
+const ROOM_WORDS = new Set(["room", "rm", "lab", "office", "classroom", "apartment", "apt", "flat", "unit", "suite", "no", "number"]);
+
+/** "Room 204, Block B" / "B-204" / "204 block b" -> ["204", "b"]. */
+export function parseRoomQuery(q: string): [string | null, string | null] {
+  const toks = q.toLowerCase().replace(/[^\p{L}\p{N}]/gu, " ").split(/\s+/).filter(Boolean);
+  let number: string | null = null, block: string | null = null;
+  for (let i = 0; i < toks.length;) {
+    const t = toks[i];
+    if (BLOCK_WORDS.has(t) && i + 1 < toks.length) { block = toks[i + 1]; i += 2; continue; }
+    if (["floor", "level", "lvl"].includes(t) && i + 1 < toks.length) { i += 2; continue; }
+    if (ROOM_WORDS.has(t)) { i++; continue; }
+    if (/\p{N}/u.test(t)) { if (number === null) number = t; i++; continue; }
+    if (t.length === 1 && block === null) block = t;
+    i++;
+  }
+  if (number && block === null && /^\p{L}\p{N}+$/u.test(number) && /^\p{N}+$/u.test(number.slice(1))) {
+    block = number[0]; number = number.slice(1);
+  }
+  return [number, block];
+}
+
+function blockMatch(nodeBlock: string | null | undefined, block: string | null): boolean {
+  if (!block) return true;
+  let nb = norm(nodeBlock);
+  for (const w of BLOCK_WORDS) if (nb.startsWith(w)) nb = nb.slice(w.length);
+  return nb === norm(block) || norm(nodeBlock) === norm(block);
+}
+
+/** Node id of the room the query names, or null. */
+export function findRoom(v: Venue, query: string): string | null {
+  const [number, block] = parseRoomQuery(query);
+  if (!number) return null;
+  const nodes = Object.values(v.nodes);
+  let hits = nodes.filter((n) => n.room_number && norm(n.room_number) === norm(number) && blockMatch(n.block, block));
+  if (!hits.length && block) hits = nodes.filter((n) => norm(n.room_number) === norm(block + number));
+  hits.sort((a, b) => b.seen - a.seen || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return hits[0]?.id ?? null;
+}
+
+export function entranceOf(v: Venue): string | null {
+  const ents = Object.values(v.nodes).filter((n) => n.kind === "entrance")
+    .sort((a, b) => b.seen - a.seen || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return ents[0]?.id ?? null;
+}
+
+/** "Room 204 (Block B) is on your right." */
+export function arrivalPhrase(n: VenueNode): string {
+  let name = n.room_number ? `Room ${n.room_number}` : n.label;
+  if (n.block) name += ` (${n.block})`;
+  const side = ({ left: "on your left", right: "on your right", ahead: "straight ahead" } as Record<string, string>)[n.side ?? ""] ?? "here";
+  return `${name} is ${side}.`;
+}

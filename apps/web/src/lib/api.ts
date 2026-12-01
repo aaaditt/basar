@@ -54,7 +54,8 @@ export const postReport = (body: { city: string; lat: number; lon: number; kind:
   fetch(`${ROUTE_API}/reports`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then((r) => j<StoredReport>(r));
 
 // ------------------------------------------------------------------ indoor memory
-export interface VenueNode { id: string; kind: string; label: string; level: number; x: number; y: number; lat: number; lon: number; seen: number; link_outdoor?: boolean }
+export interface VenueNode { id: string; kind: string; label: string; level: number; x: number; y: number; lat: number; lon: number; seen: number; link_outdoor?: boolean;
+  room_number?: string | null; block?: string | null; side?: "left" | "right" | "ahead" | null }
 export interface VenueEdge { u: string; v: string; kind: "walk" | "elevator" | "stairs" | "escalator" | "ramp"; dist_m: number; seen: number }
 export interface VenueObstacle { id: string; node: string; kind: string; note: string; first_seen: number; last_confirmed: number; confirmations: number; ttl_s?: number; cleared_votes?: number }
 export interface VenueSummary { id: string; city: string; name: string; anchor: LatLon; nodes: number; edges: number; traces: number; levels: number[]; active_obstacles: number; has_step_free_vertical: boolean }
@@ -74,6 +75,9 @@ export const getVenue = (id: string) => fetch(`${ROUTE_API}/venues/${encodeURICo
 export const createVenue = (body: { city: string; name: string; lat: number; lon: number }) => post<Venue>(`${ROUTE_API}/venues`, body);
 export const postTrace = (id: string, body: { start: { node_id?: string; lat?: number; lon?: number; level?: number }; events: unknown[]; reporter?: string }) =>
   post<TraceSummary>(`${ROUTE_API}/venues/${encodeURIComponent(id)}/traces`, body);
+export interface RoomRoute extends Guide { room: { id: string; label: string; room_number: string; block?: string | null; level: number; side?: string | null }; from: string; arrival: string }
+export const getRoomRoute = (id: string, profile: ProfileId, room: string) =>
+  fetch(`${ROUTE_API}/venues/${encodeURIComponent(id)}/route?profile=${profile}&to_room=${encodeURIComponent(room)}`).then((r) => j<RoomRoute>(r));
 export const getGuide = (id: string, profile: ProfileId, from: string, to: string) =>
   fetch(`${ROUTE_API}/venues/${encodeURIComponent(id)}/guide?profile=${profile}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`).then((r) => j<Guide>(r));
 

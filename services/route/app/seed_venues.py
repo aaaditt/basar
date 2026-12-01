@@ -137,6 +137,64 @@ def rotes_rathaus(cg: CityGraph) -> str:
     return v["id"]
 
 
+BITS_DUBAI = {"lat": 25.13153, "lon": 55.42045}  # BITS Pilani Dubai Campus, Dubai International Academic City
+
+
+def bits_dubai_campus() -> str:
+    """Room finder demo: Academic Block entrance -> central lift -> Block B, level 2 -> Room 204.
+
+    The campus lies outside the mapped Downtown streets, so the venue is `standalone`
+    (indoor guidance and the room finder only; it is not spliced into street routing).
+    """
+    def room(number: str, side: str, block: str = "Block B") -> dict:
+        return {"type": "landmark", "kind": "room", "label": f"Room {number}", "room_number": number, "block": block, "side": side}
+
+    v = indoor.create_venue("dubai-downtown", "BITS Pilani Dubai Campus", BITS_DUBAI["lat"], BITS_DUBAI["lon"])
+    start = {"lat": BITS_DUBAI["lat"], "lon": BITS_DUBAI["lon"]}
+    # Visitor 1 (wheelchair): step-free via the central lift, reports a wet floor at the desk.
+    indoor.ingest_trace(v["id"], {"reporter": SEED_REPORTERS[0], "start": start, "events": [
+        {"type": "landmark", "kind": "entrance", "label": "Main step-free entrance, Academic Block"},
+        walk(12, 90),
+        {"type": "landmark", "kind": "desk", "label": "Lobby help desk"},
+        {"type": "obstacle", "kind": "wet_floor", "note": "Wet floor sign near the lobby desk"},
+        walk(13, 90),
+        {"type": "landmark", "kind": "elevator", "label": "Central elevator"},
+        {"type": "level", "delta": 2, "via": "elevator", "label": "Central elevator"},
+        walk(10, 0),
+        {"type": "landmark", "kind": "door", "label": "Fire door into Block B"},
+        walk(8, 0),
+        room("201", "left"),
+        walk(4, 0),
+        room("202", "right"),
+        walk(5, 0),
+        room("203", "left"),
+        walk(3, 0),   # 204 is just 3 m on: numbered rooms never merge with each other
+        room("204", "right"),
+        walk(9, 0),
+        {"type": "landmark", "kind": "toilet", "label": "Accessible toilet, Block B"},
+    ]})
+    # Visitor 2 (cane user): the stairs by the entrance, confirms the Block B rooms.
+    indoor.ingest_trace(v["id"], {"reporter": SEED_REPORTERS[1], "start": start, "events": [
+        {"type": "landmark", "kind": "entrance", "label": "Main step-free entrance, Academic Block"},
+        walk(6, 0),
+        {"type": "landmark", "kind": "stairs", "label": "Main staircase (handrail both sides)"},
+        {"type": "level", "delta": 2, "via": "stairs", "label": "Main staircase"},
+        walk(25.3, 80.9),   # across the level-2 landing to the same fire door
+        {"type": "landmark", "kind": "door", "label": "Fire door into Block B"},
+        walk(20, 0),
+        room("204", "right"),
+        walk(4, 0),
+        room("205", "left"),
+    ]})
+    data = indoor._read()
+    data[v["id"]].update({"seed": True, "standalone": True, "blocks": ["Academic Block", "Block B"]})
+    for n in data[v["id"]]["nodes"].values():
+        n.setdefault("block", "Academic Block" if n["level"] == 0 else "Block B")
+        n["link_outdoor"] = False
+    indoor._write(data)
+    return v["id"]
+
+
 def main() -> None:
     reset_seed_venues()
     dxb = CityGraph("dubai-downtown", load("dubai-downtown"))
@@ -149,6 +207,7 @@ def main() -> None:
     before = dxb.route((o["lat"], o["lon"]), (d["lat"], d["lon"]), wc)
 
     ids = [business_bay_metro(dxb), dubai_mall(dxb), rotes_rathaus(ber)]
+    bits_dubai_campus()
     dxb.set_indoor([indoor.export_graph(indoor.get_venue(i)) for i in ids[:2]], sig="seed")
     after = dxb.route((o["lat"], o["lon"]), (d["lat"], d["lon"]), wc)
 

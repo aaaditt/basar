@@ -84,7 +84,8 @@ def _city(city_id: str) -> CityGraph:
     # The signature includes the live obstacle set, so obstacles that expire by TTL
     # (no file write) still refresh the routing graph.
     sig = (indoor.version(), tuple(sorted((v["id"], o["id"], o["confirmations"]) for v in venues if v for o in v["obstacles"])))
-    cg.set_indoor([indoor.export_graph(v) for v in venues if v and v["nodes"]], sig)
+    # Standalone venues (e.g. a campus outside the mapped streets) stay out of the city graph.
+    cg.set_indoor([indoor.export_graph(v) for v in venues if v and v["nodes"] and not v.get("standalone")], sig)
     cg.set_reports(reports.active(city_id))
     return cg
 
@@ -187,6 +188,7 @@ def weights() -> dict[str, Any]:
 
 
 @app.post("/route")
+@app.post("/api/route/outdoor", include_in_schema=False)  # name used in the product spec
 def route(req: RouteReq) -> dict[str, Any]:
     cg = _city(req.city)
     ctx = _ctx(req.city, req.context)
@@ -296,6 +298,9 @@ class LandmarkEv(BaseModel):
     type: Literal["landmark"]
     kind: indoor.LandmarkKind
     label: str | None = Label
+    room_number: str | None = Field(default=None, max_length=12, pattern=r"^[A-Za-z0-9.\- ]+$")
+    block: str | None = Field(default=None, max_length=30)
+    side: Literal["left", "right", "ahead"] | None = None
 
 
 class LevelEv(BaseModel):
@@ -393,6 +398,30 @@ def guide(venue_id: str, profile: ProfileId, to: str = Query(max_length=40),
         return indoor.guide(indoor.public(v), profile, from_node, to)
     except KeyError as exc:
         raise HTTPException(422, f"Unknown {exc.args[0]} point") from exc
+
+
+@app.get("/venues/{venue_id}/route")
+@app.get("/api/indoor/{venue_id}/route", include_in_schema=False)  # name used in the product spec
+def room_route(venue_id: str, profile: ProfileId, to_room: str = Query(min_length=1, max_length=40),
+               from_node: str | None = Query(default=None, alias="from", max_length=40)) -> dict[str, Any]:
+    """Room finder: 'Room 204, Block B' -> step-free / tactile guidance from the entrance."""
+    v = indoor.get_venue(venue_id)
+    if v is None:
+        raise HTTPException(404, "No such venue")
+    room = indoor.find_room(v, to_room)
+    if room is None:
+        known = sorted({f"{n.get('block') or ''} {n['room_number']}".strip() for n in v["nodes"].values() if n.get("room_number")})
+        raise HTTPException(404, f"No room matching '{to_room}' has been mapped here yet. Known rooms: {', '.join(known) or 'none'}")
+    start = from_node or indoor.entrance_of(v)
+    if start is None:
+        raise HTTPException(422, "This venue has no recorded entrance; pass ?from=<node id>")
+    try:
+        out = indoor.guide(indoor.public(v), profile, start, room)
+    except KeyError as exc:
+        raise HTTPException(422, f"Unknown {exc.args[0]} point") from exc
+    n = v["nodes"][room]
+    return {**out, "room": {k: n.get(k) for k in ("id", "label", "room_number", "block", "level", "side")}, "from": start,
+            "arrival": indoor.arrival_phrase(n)}
 
 
 @app.post("/venues/{venue_id}/obstacles/{obstacle_id}/clear")

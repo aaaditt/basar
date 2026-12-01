@@ -3,7 +3,7 @@
 // Usage:    npx tsx scripts/indoor.test.ts
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { guideOffline } from "../src/lib/indoorGuide";
+import { arrivalPhrase, findRoom, guideOffline, parseRoomQuery } from "../src/lib/indoorGuide";
 import type { Venue } from "../src/lib/api";
 
 const fx = JSON.parse(readFileSync(join(__dirname, "fixtures", "indoor.json"), "utf8"));
@@ -23,4 +23,16 @@ for (const c of fx.cases) {
   }
 }
 console.log(`${fx.cases.length - fail}/${fx.cases.length} identical (${found} routable, ${warned} with obstacle warnings)`);
+
+// Room finder: same parse, same node, same spoken arrival as the server.
+let roomFail = 0;
+for (const c of fx.room_cases ?? []) {
+  const v = venues.get(c.venue)!;
+  const node = findRoom(v, c.query);
+  const got = { parsed: parseRoomQuery(c.query), node, arrival: node ? arrivalPhrase(v.nodes[node]) : null };
+  const exp = { parsed: c.parsed, node: c.node, arrival: c.arrival };
+  if (JSON.stringify(got) !== JSON.stringify(exp)) { roomFail++; console.log(`FAIL room "${c.query}"`, JSON.stringify(exp), JSON.stringify(got)); }
+}
+console.log(`${(fx.room_cases?.length ?? 0) - roomFail}/${fx.room_cases?.length ?? 0} room-finder cases identical`);
+fail += roomFail;
 process.exit(fail ? 1 : 0);

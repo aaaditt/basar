@@ -37,7 +37,7 @@ _lock = threading.Lock()
 
 LandmarkKind = Literal[
     "entrance", "exit", "door", "elevator", "stairs", "escalator", "ramp", "desk",
-    "gate", "toilet", "platform", "shop", "seating", "destination", "landmark",
+    "gate", "toilet", "platform", "shop", "seating", "destination", "landmark", "room",
 ]
 ConnectorKind = Literal["elevator", "stairs", "escalator", "ramp"]
 LINKABLE = {"entrance", "exit", "platform"}  # kinds joined to the outdoor street graph
@@ -166,14 +166,18 @@ def ingest_trace(venue_id: str, trace: dict[str, Any]) -> dict[str, Any]:
         walked = 0.0
         pending_edge_kind = "walk"
 
-        def place(kind: str, label: str | None) -> str:
+        def place(kind: str, label: str | None, room: dict[str, Any] | None = None) -> str:
             nonlocal x, y, prev, walked, pending_edge_kind
             if math.hypot(x, y) > MAX_RADIUS_M:
                 raise ValueError(f"Trace leaves the venue (more than {MAX_RADIUS_M:.0f} m from its entrance)")
             # Merge with a known landmark of the same kind/level nearby; otherwise create.
             best, best_d = None, MERGE_M
             for n in nodes.values():
-                if n["kind"] == kind and n["level"] == level:
+                # Neighbouring rooms are often < MERGE_M apart: a numbered room only merges
+                # with the same number (an unnumbered sighting can still confirm it).
+                if n["kind"] == kind and n["level"] == level and not (
+                        room and room.get("room_number") and n.get("room_number")
+                        and _norm(n["room_number"]) != _norm(room["room_number"])):
                     d = math.hypot(n["x"] - x, n["y"] - y)
                     if d <= best_d:
                         best, best_d = n, d
@@ -185,6 +189,9 @@ def ingest_trace(venue_id: str, trace: dict[str, Any]) -> dict[str, Any]:
                 best["last_seen"] = now
                 if label and not best.get("label"):
                     best["label"] = label
+                for k, val in (room or {}).items():
+                    if val and not best.get(k):
+                        best[k] = val
                 summary["merged_nodes"] += 1
                 summary["drift_corrections_m"].append(round(best_d, 2))
                 node = best
@@ -194,6 +201,7 @@ def ingest_trace(venue_id: str, trace: dict[str, Any]) -> dict[str, Any]:
                 node = {"id": nid, "kind": kind, "label": label or kind.replace("_", " "), "level": level,
                         "x": x, "y": y, "seen": 1, "first_seen": now, "last_seen": now,
                         "link_outdoor": kind in LINKABLE}  # server-decided, never client-supplied
+                node.update({k: val for k, val in (room or {}).items() if val})
                 nodes[nid] = node
                 summary["new_nodes"] += 1
             lat, lon = _latlon(v["anchor"], node["x"], node["y"])
@@ -232,7 +240,8 @@ def ingest_trace(venue_id: str, trace: dict[str, Any]) -> dict[str, Any]:
                 y += d * math.cos(h)
                 walked += d
             elif t == "landmark":
-                place(ev["kind"], ev.get("label"))
+                place(ev["kind"], ev.get("label"),
+                      {k: ev.get(k) for k in ("room_number", "block", "side")})
             elif t == "level":
                 via = ev["via"]
                 # Place the connector where the walker actually is; reusing one marked
@@ -409,3 +418,75 @@ def guide(v: dict[str, Any], profile_name: str, from_node: str, to: str, step_m:
     first_warn = [f"Caution: {o['kind'].replace('_', ' ')} reported here{' — ' + o['note'] if o['note'] else ''}." for o in obs_at.get(from_node, [])]
     return {"found": True, "path": best_path, "distance_m": round(total), "steps": steps, "start_warnings": first_warn,
             "avoided_obstacles": [o for o in obstacles if o["node"] not in best_path]}
+
+
+# --------------------------------------------------------------------------- room finder
+
+def _norm(s: str | None) -> str:
+    return "".join(ch for ch in (s or "").lower() if ch.isalnum())
+
+
+_BLOCK_WORDS = {"block", "blk", "building", "bldg", "wing", "tower"}
+_ROOM_WORDS = {"room", "rm", "lab", "office", "classroom", "apartment", "apt", "flat", "unit", "suite", "no", "number"}
+
+
+def parse_room_query(q: str) -> tuple[str | None, str | None]:
+    """'Room 204, Block B' / 'B-204' / '204 block b' -> ('204', 'b'). Mirrored in indoorGuide.ts."""
+    toks = [t for t in "".join(ch if ch.isalnum() else " " for ch in q.lower()).split() if t]
+    number = block = None
+    i = 0
+    while i < len(toks):
+        t = toks[i]
+        if t in _BLOCK_WORDS and i + 1 < len(toks):
+            block = toks[i + 1]; i += 2; continue
+        if t in ("floor", "level", "lvl") and i + 1 < len(toks):  # "floor 2" is not the room
+            i += 2; continue
+        if t in _ROOM_WORDS:
+            i += 1; continue
+        if any(ch.isdigit() for ch in t):
+            if number is None:
+                number = t
+            i += 1; continue
+        if len(t) == 1 and block is None:   # "B 204", "204 B"
+            block = t
+        i += 1
+    # "b204" -> block b, number 204 (only when no explicit block was given)
+    if number and block is None and number[0].isalpha() and number[1:].isdigit():
+        block, number = number[0], number[1:]
+    return number, block
+
+
+def _block_match(node_block: str | None, block: str | None) -> bool:
+    if not block:
+        return True
+    nb = _norm(node_block)
+    for w in _BLOCK_WORDS:
+        nb = nb.removeprefix(w)
+    return nb == _norm(block) or _norm(node_block) == _norm(block)
+
+
+def find_room(v: dict[str, Any], query: str) -> str | None:
+    """Node id of the room the query names, or None. Prefers an exact block match."""
+    number, block = parse_room_query(query)
+    if not number:
+        return None
+    hits = [n for n in v["nodes"].values()
+            if n.get("room_number") and _norm(n["room_number"]) == _norm(number) and _block_match(n.get("block"), block)]
+    if not hits and block:  # "Room 204, Block B" vs a node recorded as room "B204"
+        hits = [n for n in v["nodes"].values() if _norm(n.get("room_number")) == _norm(block + number)]
+    hits.sort(key=lambda n: (-n["seen"], n["id"]))
+    return hits[0]["id"] if hits else None
+
+
+def entrance_of(v: dict[str, Any]) -> str | None:
+    ents = sorted((n for n in v["nodes"].values() if n["kind"] == "entrance"), key=lambda n: (-n["seen"], n["id"]))
+    return ents[0]["id"] if ents else None
+
+
+def arrival_phrase(n: dict[str, Any]) -> str:
+    """'Room 204 (Block B) is on your right.' Mirrored in indoorGuide.ts."""
+    name = f"Room {n['room_number']}" if n.get("room_number") else n["label"]
+    if n.get("block"):
+        name += f" ({n['block']})"
+    side = {"left": "on your left", "right": "on your right", "ahead": "straight ahead"}.get(n.get("side") or "", "here")
+    return f"{name} is {side}."

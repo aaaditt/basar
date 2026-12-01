@@ -9,9 +9,9 @@
  * When a page is cached, the scripts and styles it references are cached with it, so
  * every page works offline even if the user never opened it while online.
  */
-const VERSION = "baseera-v1";
+const VERSION = "baseera-v3";
 const PAGES = `${VERSION}-pages`, STATIC = `${VERSION}-static`, TILES = `${VERSION}-tiles`;
-const SHELL = ["/", "/plan", "/indoor", "/insights", "/maplibre/maplibre-gl-worker.mjs", "/manifest.webmanifest", "/icon.svg"];
+const SHELL = ["/", "/routes", "/plan", "/indoor", "/eyes", "/glasses", "/insights", "/maplibre/maplibre-gl-worker.mjs", "/manifest.webmanifest", "/icon.svg"];
 const TILE_HOSTS = ["tiles.openfreemap.org"];
 const MAX_TILES = 3000;
 

@@ -10,7 +10,7 @@ import { allowModelCall, hasModel, trustedIp } from "@/lib/rateLimit";
 const MODEL = process.env.VISION_MODEL ?? "anthropic/claude-sonnet-5.5";
 const MAX_IMAGE_BYTES = 400_000;
 
-const Kind = z.enum(["entrance", "exit", "door", "elevator", "stairs", "escalator", "ramp", "desk", "gate", "toilet", "platform", "shop", "seating", "landmark"]);
+const Kind = z.enum(["entrance", "exit", "door", "elevator", "stairs", "escalator", "ramp", "desk", "gate", "toilet", "platform", "shop", "seating", "landmark", "room"]);
 const Obstacle = z.enum(["barrier", "construction", "wet_floor", "crowd", "broken_elevator", "other"]);
 const Body = z.object({ image: z.string().startsWith("data:image/jpeg;base64,").max(Math.ceil((MAX_IMAGE_BYTES * 4) / 3) + 40) });
 

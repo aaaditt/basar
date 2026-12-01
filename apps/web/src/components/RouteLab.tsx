@@ -179,7 +179,7 @@ export default function RouteLab() {
   const secondaryBtn = "rounded-md border border-ink/30 bg-paper px-3 py-2.5 text-sm font-bold text-ink hover:border-ink hover:bg-paper-2";
 
   return (
-    <div className="flex h-dvh flex-col bg-paper text-ink lg:flex-row">
+    <div className="flex h-app flex-col bg-paper text-ink lg:flex-row">
       <aside className="flex w-full flex-col overflow-y-auto border-rule px-5 pb-8 pt-5 lg:w-[460px] lg:shrink-0 lg:border-r" aria-label="Route planner">
         <AppHeader title="Least-resistance routes">
           <span className={`rounded-md border px-2 py-1 text-xs font-bold ${bundleAt ? "border-teal bg-teal-2 text-teal" : "border-rule bg-paper-2 text-ink-2"}`}>
