@@ -25,6 +25,9 @@ export function domainOf(values: (number | null)[]): [number, number] {
   return hi - lo < 10 ? [Math.max(0, lo - 5), Math.min(100, lo + 5)] : [lo, hi];
 }
 
+/** Escape server-supplied text before it goes into popup HTML. */
+const esc = (v: unknown) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
 // Inline so the markers never depend on stylesheet loading order.
 const MARKER = {
   width: "28px", height: "28px", borderRadius: "9999px", background: "#f5a524", color: "#0b0f19",
@@ -69,8 +72,8 @@ export default function InsightsMap({ center, data, layer, fixes, focus, onFix }
         const issues = JSON.parse(String(p.issues ?? "[]")) as string[];
         const cov = p.coverage === null || p.coverage === undefined || p.coverage === "null" ? "n/a" : `${Math.round(Number(p.coverage) * 100)}%`;
         pop.setLngLat(e.lngLat).setHTML(
-          `<div style="font:13px/1.4 system-ui,sans-serif;color:#0b0f19"><strong>Ease ${p.ease}/100</strong> · data ${cov}<br>${p.street_m} m of paths${Number(p.blocked) ? ` · <b>${p.blocked} barrier${Number(p.blocked) > 1 ? "s" : ""}</b>` : ""}` +
-          (issues.length ? `<br><span style="color:#475569">${issues.join("<br>")}</span>` : "") + "</div>",
+          `<div style="font:13px/1.4 system-ui,sans-serif;color:#0b0f19"><strong>Ease ${esc(p.ease)}/100</strong> · data ${esc(cov)}<br>${esc(p.street_m)} m of paths${Number(p.blocked) ? ` · <b>${Number(p.blocked)} barrier${Number(p.blocked) > 1 ? "s" : ""}</b>` : ""}` +
+          (issues.length ? `<br><span style="color:#475569">${issues.map(esc).join("<br>")}</span>` : "") + "</div>",
         ).addTo(m);
         m.getCanvas().style.cursor = "crosshair";
       });

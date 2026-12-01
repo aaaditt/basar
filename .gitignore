@@ -11,3 +11,4 @@ services/route/data/cache/
 apps/web/public/maplibre/
 /.playwright-mcp/
 services/route/data/*.json
+docs/video-raw/
