@@ -5,10 +5,10 @@ __pycache__/
 *.pyc
 .env*
 !.env.example
-services/route/data/*.pkl
 services/route/data/cache/
 .pytest_cache/
 apps/web/public/maplibre/
 /.playwright-mcp/
 services/route/data/*.json
+!services/route/data/venues.json
 docs/video-raw/

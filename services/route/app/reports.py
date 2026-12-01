@@ -13,9 +13,10 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from .storage import store_path
 from .cost import load_weights
 
-STORE = Path(__file__).resolve().parents[1] / "data" / "reports.json"
+STORE = store_path("reports.json")
 MERGE_RADIUS_M = 15.0
 _lock = threading.Lock()
 

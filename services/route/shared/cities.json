@@ -1,0 +1,104 @@
+{
+  "berlin-mitte": {
+    "name": "Berlin-Mitte",
+    "country": "DE",
+    "center": {
+      "lat": 52.5219,
+      "lon": 13.411
+    },
+    "radius_m": 1500,
+    "timezone": "Europe/Berlin",
+    "default_context": {
+      "temperature_c": 12,
+      "raining": false,
+      "is_dark": false
+    },
+    "demo_points": {
+      "Alexanderplatz": {
+        "lat": 52.52185,
+        "lon": 13.41325
+      },
+      "Hackescher Markt": {
+        "lat": 52.5226,
+        "lon": 13.4024
+      },
+      "Rotes Rathaus": {
+        "lat": 52.5186,
+        "lon": 13.4083
+      },
+      "Museumsinsel (Altes Museum)": {
+        "lat": 52.5193,
+        "lon": 13.3986
+      },
+      "Rosenthaler Platz": {
+        "lat": 52.52965,
+        "lon": 13.4015
+      }
+    },
+    "aliases": {
+      "alex": "Alexanderplatz",
+      "tv tower": "Alexanderplatz",
+      "fernsehturm": "Alexanderplatz",
+      "hackescher": "Hackescher Markt",
+      "town hall": "Rotes Rathaus",
+      "rathaus": "Rotes Rathaus",
+      "museum island": "Museumsinsel (Altes Museum)",
+      "museum": "Museumsinsel (Altes Museum)",
+      "rosenthaler": "Rosenthaler Platz"
+    },
+    "demo_route": [
+      "Alexanderplatz",
+      "Museumsinsel (Altes Museum)"
+    ]
+  },
+  "dubai-downtown": {
+    "name": "Downtown Dubai",
+    "country": "AE",
+    "center": {
+      "lat": 25.1972,
+      "lon": 55.2744
+    },
+    "radius_m": 1500,
+    "timezone": "Asia/Dubai",
+    "default_context": {
+      "temperature_c": 38,
+      "raining": false,
+      "is_dark": false
+    },
+    "demo_points": {
+      "Burj Khalifa / Dubai Mall Metro": {
+        "lat": 25.2012,
+        "lon": 55.2696
+      },
+      "The Dubai Mall (Fashion Ave)": {
+        "lat": 25.1983,
+        "lon": 55.2796
+      },
+      "Souk Al Bahar": {
+        "lat": 25.1942,
+        "lon": 55.2765
+      },
+      "Dubai Opera": {
+        "lat": 25.1956,
+        "lon": 55.2721
+      },
+      "Business Bay Metro": {
+        "lat": 25.1911,
+        "lon": 55.2605
+      }
+    },
+    "aliases": {
+      "mall": "The Dubai Mall (Fashion Ave)",
+      "dubai mall": "The Dubai Mall (Fashion Ave)",
+      "burj khalifa": "Burj Khalifa / Dubai Mall Metro",
+      "burj": "Burj Khalifa / Dubai Mall Metro",
+      "souk": "Souk Al Bahar",
+      "opera": "Dubai Opera",
+      "business bay": "Business Bay Metro"
+    },
+    "demo_route": [
+      "Burj Khalifa / Dubai Mall Metro",
+      "Souk Al Bahar"
+    ]
+  }
+}

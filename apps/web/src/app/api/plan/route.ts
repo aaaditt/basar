@@ -7,7 +7,8 @@ import { allowModelCall, hasModel, trustedIp } from "@/lib/rateLimit";
 // Claude via Vercel AI Gateway when a key is configured; deterministic parser otherwise,
 // so the demo (and an offline device) never depends on the LLM.
 const MODEL = process.env.PLANNER_MODEL ?? "anthropic/claude-sonnet-5.5";
-const ROUTE_API = process.env.ROUTE_API ?? process.env.NEXT_PUBLIC_ROUTE_API ?? "http://127.0.0.1:8000";
+// On Vercel the planner reaches the routing service over a private binding (BACKEND_INTERNAL_URL).
+const ROUTE_API = process.env.BACKEND_INTERNAL_URL ?? process.env.ROUTE_API ?? process.env.NEXT_PUBLIC_ROUTE_API ?? "http://127.0.0.1:8000";
 
 // Only the cityId and the user's own sentence come from the client. City names, places
 // and aliases are loaded server-side so request text never reaches the system prompt.

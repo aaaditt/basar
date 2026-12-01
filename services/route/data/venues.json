@@ -1,0 +1,463 @@
+{
+ "db92c80816": {
+  "id": "db92c80816",
+  "city": "dubai-downtown",
+  "name": "Business Bay Metro Station",
+  "anchor": {
+   "lat": 25.1909252,
+   "lon": 55.2601622
+  },
+  "created": 1796094729.1459005,
+  "nodes": {
+   "n1_1be4": {
+    "id": "n1_1be4",
+    "kind": "entrance",
+    "label": "Street entrance (Al Khail side)",
+    "level": 0,
+    "x": 0.0,
+    "y": 0.0,
+    "seen": 1,
+    "first_seen": 1796094729.1459005,
+    "last_seen": 1796094729.1459005,
+    "link_outdoor": true,
+    "lat": 25.1909252,
+    "lon": 55.2601622
+   },
+   "n2_a939": {
+    "id": "n2_a939",
+    "kind": "gate",
+    "label": "Ticket gates, wide gate on the right",
+    "level": 0,
+    "x": -13.668444170829178,
+    "y": 8.507857189029783,
+    "seen": 1,
+    "first_seen": 1796094729.1459005,
+    "last_seen": 1796094729.1459005,
+    "link_outdoor": false,
+    "lat": 25.191002166321592,
+    "lon": 55.2600265099672
+   },
+   "n3_e232": {
+    "id": "n3_e232",
+    "kind": "elevator",
+    "label": "Station lift",
+    "level": 0,
+    "x": -8.859655324855819,
+    "y": 16.233499546454972,
+    "seen": 1,
+    "first_seen": 1796094729.1459005,
+    "last_seen": 1796094729.1459005,
+    "link_outdoor": false,
+    "lat": 25.191072056337493,
+    "lon": 55.260074248005864
+   },
+   "n4_956f": {
+    "id": "n4_956f",
+    "kind": "elevator",
+    "label": "Station lift",
+    "level": 1,
+    "x": -8.859655324855819,
+    "y": 16.233499546454972,
+    "seen": 1,
+    "first_seen": 1796094729.1459005,
+    "last_seen": 1796094729.1459005,
+    "link_outdoor": false,
+    "lat": 25.191072056337493,
+    "lon": 55.260074248005864
+   },
+   "n5_a83d": {
+    "id": "n5_a83d",
+    "kind": "platform",
+    "label": "Platform, doors open on the left",
+    "level": 1,
+    "x": 4.77900760939659,
+    "y": 7.677982416213842,
+    "seen": 1,
+    "first_seen": 1796094729.1459005,
+    "last_seen": 1796094729.1459005,
+    "link_outdoor": true,
+    "lat": 25.190994658860287,
+    "lon": 55.260209642392944
+   }
+  },
+  "edges": [
+   {
+    "u": "n1_1be4",
+    "v": "n2_a939",
+    "kind": "walk",
+    "dist_m": 16.099999999999998,
+    "seen": 1
+   },
+   {
+    "u": "n2_a939",
+    "v": "n3_e232",
+    "kind": "walk",
+    "dist_m": 9.1,
+    "seen": 1
+   },
+   {
+    "u": "n3_e232",
+    "v": "n4_956f",
+    "kind": "elevator",
+    "dist_m": 5.0,
+    "seen": 1
+   },
+   {
+    "u": "n4_956f",
+    "v": "n5_a83d",
+    "kind": "walk",
+    "dist_m": 16.099999999999998,
+    "seen": 1
+   }
+  ],
+  "obstacles": [],
+  "traces": 1,
+  "seed": true
+ },
+ "458b4bc514": {
+  "id": "458b4bc514",
+  "city": "dubai-downtown",
+  "name": "The Dubai Mall \u2014 Fashion Avenue entrance",
+  "anchor": {
+   "lat": 25.1983232,
+   "lon": 55.2797717
+  },
+  "created": 1796094729.1459005,
+  "nodes": {
+   "n1_f860": {
+    "id": "n1_f860",
+    "kind": "entrance",
+    "label": "Fashion Avenue entrance",
+    "level": 0,
+    "x": 0.0,
+    "y": 0.0,
+    "seen": 2,
+    "first_seen": 1796094729.1459005,
+    "last_seen": 1796094729.1603222,
+    "link_outdoor": true,
+    "lat": 25.1983232,
+    "lon": 55.2797717
+   },
+   "n2_3d8e": {
+    "id": "n2_3d8e",
+    "kind": "desk",
+    "label": "Concierge desk",
+    "level": 0,
+    "x": -7.101560740044189,
+    "y": -16.730228670474183,
+    "seen": 2,
+    "first_seen": 1796094729.1459005,
+    "last_seen": 1796094729.1603222,
+    "link_outdoor": false,
+    "lat": 25.198171850002982,
+    "lon": 55.27970119676398
+   },
+   "n3_1b01": {
+    "id": "n3_1b01",
+    "kind": "stairs",
+    "label": "Main staircase",
+    "level": 0,
+    "x": -14.775969457678935,
+    "y": -13.990022394039944,
+    "seen": 1,
+    "first_seen": 1796094729.1459005,
+    "last_seen": 1796094729.1459005,
+    "link_outdoor": false,
+    "lat": 25.198196639276336,
+    "lon": 55.27962500637867
+   },
+   "n4_2bd2": {
+    "id": "n4_2bd2",
+    "kind": "stairs",
+    "label": "Main staircase",
+    "level": 1,
+    "x": -14.775969457678935,
+    "y": -13.990022394039944,
+    "seen": 1,
+    "first_seen": 1796094729.1459005,
+    "last_seen": 1796094729.1459005,
+    "link_outdoor": false,
+    "lat": 25.198196639276336,
+    "lon": 55.27962500637867
+   },
+   "n5_042c": {
+    "id": "n5_042c",
+    "kind": "destination",
+    "label": "Clinic, level 1",
+    "level": 1,
+    "x": -3.5936272703266265,
+    "y": -18.0600620996154,
+    "seen": 1,
+    "first_seen": 1796094729.1459005,
+    "last_seen": 1796094729.1459005,
+    "link_outdoor": false,
+    "lat": 25.198159819666188,
+    "lon": 55.279736023004354
+   },
+   "n6_1f26": {
+    "id": "n6_1f26",
+    "kind": "elevator",
+    "label": "Glass lift by the fountain",
+    "level": 0,
+    "x": -1.8518556055313988,
+    "y": -37.78564593066331,
+    "seen": 1,
+    "first_seen": 1796094729.1603222,
+    "last_seen": 1796094729.1603222,
+    "link_outdoor": false,
+    "lat": 25.19798137219169,
+    "lon": 55.2797533150537
+   },
+   "n7_c4a5": {
+    "id": "n7_c4a5",
+    "kind": "elevator",
+    "label": "Glass lift by the fountain",
+    "level": 1,
+    "x": -1.8518556055313988,
+    "y": -37.78564593066331,
+    "seen": 1,
+    "first_seen": 1796094729.1603222,
+    "last_seen": 1796094729.1603222,
+    "link_outdoor": false,
+    "lat": 25.19798137219169,
+    "lon": 55.2797533150537
+   },
+   "n8_d79b": {
+    "id": "n8_d79b",
+    "kind": "destination",
+    "label": "Clinic, level 1",
+    "level": 1,
+    "x": -20.097374745404487,
+    "y": -28.886711650845037,
+    "seen": 1,
+    "first_seen": 1796094729.1603222,
+    "last_seen": 1796094729.1603222,
+    "link_outdoor": false,
+    "lat": 25.198061876391797,
+    "lon": 55.27957217626052
+   },
+   "n9_10a7": {
+    "id": "n9_10a7",
+    "kind": "toilet",
+    "label": "Accessible toilet",
+    "level": 1,
+    "x": -20.097374745404487,
+    "y": -28.886711650845037,
+    "seen": 1,
+    "first_seen": 1796094729.1603222,
+    "last_seen": 1796094729.1603222,
+    "link_outdoor": false,
+    "lat": 25.198061876391797,
+    "lon": 55.27957217626052
+   }
+  },
+  "edges": [
+   {
+    "u": "n1_f860",
+    "v": "n2_3d8e",
+    "kind": "walk",
+    "dist_m": 18.2,
+    "seen": 2
+   },
+   {
+    "u": "n2_3d8e",
+    "v": "n3_1b01",
+    "kind": "walk",
+    "dist_m": 9.1,
+    "seen": 1
+   },
+   {
+    "u": "n3_1b01",
+    "v": "n4_2bd2",
+    "kind": "stairs",
+    "dist_m": 5.0,
+    "seen": 1
+   },
+   {
+    "u": "n4_2bd2",
+    "v": "n5_042c",
+    "kind": "walk",
+    "dist_m": 11.899999999999999,
+    "seen": 1
+   },
+   {
+    "u": "n2_3d8e",
+    "v": "n6_1f26",
+    "kind": "walk",
+    "dist_m": 21.7,
+    "seen": 1
+   },
+   {
+    "u": "n6_1f26",
+    "v": "n7_c4a5",
+    "kind": "elevator",
+    "dist_m": 5.0,
+    "seen": 1
+   },
+   {
+    "u": "n7_c4a5",
+    "v": "n8_d79b",
+    "kind": "walk",
+    "dist_m": 20.299999999999997,
+    "seen": 1
+   },
+   {
+    "u": "n8_d79b",
+    "v": "n9_10a7",
+    "kind": "walk",
+    "dist_m": 0.0,
+    "seen": 1
+   }
+  ],
+  "obstacles": [
+   {
+    "id": "2997157b73",
+    "node": "n2_3d8e",
+    "kind": "barrier",
+    "note": "temporary barrier across the lobby; pass on the left",
+    "first_seen": 1796094729.1459005,
+    "last_confirmed": 1796094729.1459005,
+    "ttl_s": 86400,
+    "confirmations": 1,
+    "reporters": [
+     "seed-visitor-1"
+    ],
+    "cleared_votes": 0,
+    "clear_voters": []
+   }
+  ],
+  "traces": 2,
+  "seed": true
+ },
+ "747cb450cb": {
+  "id": "747cb450cb",
+  "city": "berlin-mitte",
+  "name": "Rotes Rathaus \u2014 visitor entrance",
+  "anchor": {
+   "lat": 52.5188001,
+   "lon": 13.4084555
+  },
+  "created": 1796094730.3976068,
+  "nodes": {
+   "n1_ee13": {
+    "id": "n1_ee13",
+    "kind": "entrance",
+    "label": "Visitor entrance (step-free, side door)",
+    "level": 0,
+    "x": 0.0,
+    "y": 0.0,
+    "seen": 2,
+    "first_seen": 1796094730.4076574,
+    "last_seen": 1796094730.4086993,
+    "link_outdoor": true,
+    "lat": 52.5188001,
+    "lon": 13.4084555
+   },
+   "n2_b018": {
+    "id": "n2_b018",
+    "kind": "desk",
+    "label": "Reception",
+    "level": 0,
+    "x": 7.5150350544573215,
+    "y": -11.796242136514014,
+    "seen": 2,
+    "first_seen": 1796094730.4076574,
+    "last_seen": 1796094730.4086993,
+    "link_outdoor": false,
+    "lat": 52.51869338530725,
+    "lon": 13.40856644212009
+   },
+   "n3_fb08": {
+    "id": "n3_fb08",
+    "kind": "elevator",
+    "label": "Lift",
+    "level": 0,
+    "x": -2.179476181982547,
+    "y": -17.97232693831394,
+    "seen": 2,
+    "first_seen": 1796094730.4076574,
+    "last_seen": 1796094730.4086993,
+    "link_outdoor": false,
+    "lat": 52.518637513362236,
+    "lon": 13.408423325072464
+   },
+   "n4_adca": {
+    "id": "n4_adca",
+    "kind": "elevator",
+    "label": "Lift",
+    "level": 1,
+    "x": -2.4394803521841286,
+    "y": -17.848341295648044,
+    "seen": 2,
+    "first_seen": 1796094730.4076574,
+    "last_seen": 1796094730.4086993,
+    "link_outdoor": false,
+    "lat": 52.51863863499823,
+    "lon": 13.408419486711942
+   },
+   "n5_1244": {
+    "id": "n5_1244",
+    "kind": "destination",
+    "label": "Citizens' service office",
+    "level": 1,
+    "x": -11.211772749910846,
+    "y": -4.220670017323987,
+    "seen": 2,
+    "first_seen": 1796094730.4076574,
+    "last_seen": 1796094730.4086993,
+    "link_outdoor": false,
+    "lat": 52.51876191771289,
+    "lon": 13.408289984093576
+   }
+  },
+  "edges": [
+   {
+    "u": "n1_ee13",
+    "v": "n2_b018",
+    "kind": "walk",
+    "dist_m": 14.0,
+    "seen": 2
+   },
+   {
+    "u": "n2_b018",
+    "v": "n3_fb08",
+    "kind": "walk",
+    "dist_m": 11.2,
+    "seen": 2
+   },
+   {
+    "u": "n3_fb08",
+    "v": "n4_adca",
+    "kind": "elevator",
+    "dist_m": 5.0,
+    "seen": 2
+   },
+   {
+    "u": "n4_adca",
+    "v": "n5_1244",
+    "kind": "walk",
+    "dist_m": 16.099999999999998,
+    "seen": 2
+   }
+  ],
+  "obstacles": [
+   {
+    "id": "ecbdc76135",
+    "node": "n2_b018",
+    "kind": "wet_floor",
+    "note": "freshly mopped near reception",
+    "first_seen": 1796094730.4086993,
+    "last_confirmed": 1796094730.4086993,
+    "ttl_s": 7200,
+    "confirmations": 1,
+    "reporters": [
+     "seed-visitor-2"
+    ],
+    "cleared_votes": 0,
+    "clear_voters": []
+   }
+  ],
+  "traces": 2,
+  "seed": true
+ }
+}

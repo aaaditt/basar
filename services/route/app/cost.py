@@ -14,7 +14,10 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterable
 
-SHARED_DIR = Path(__file__).resolve().parents[3] / "shared"
+# The repo-level shared/ is canonical; services/route/shared is a byte-identical copy so the
+# service can deploy on its own (tests/test_shared_copy.py fails if they drift).
+_ROOT_SHARED = Path(__file__).resolve().parents[3] / "shared"
+SHARED_DIR = _ROOT_SHARED if (_ROOT_SHARED / "weights.json").exists() else Path(__file__).resolve().parents[1] / "shared"
 
 
 @lru_cache(maxsize=1)

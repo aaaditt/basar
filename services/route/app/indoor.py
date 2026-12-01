@@ -23,9 +23,10 @@ import uuid
 from pathlib import Path
 from typing import Any, Literal
 
+from .storage import store_path
 from .cost import load_weights
 
-STORE = Path(__file__).resolve().parents[1] / "data" / "venues.json"
+STORE = store_path("venues.json")
 MERGE_M = 4.0
 DEFAULT_STEP_M = 0.7
 CONNECTOR_M = 5.0
