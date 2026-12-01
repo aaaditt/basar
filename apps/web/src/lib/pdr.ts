@@ -6,7 +6,7 @@
 
 export type TraceEvent =
   | { type: "walk"; steps: number; heading_deg: number }
-  | { type: "landmark"; kind: string; label?: string; link_outdoor?: boolean }
+  | { type: "landmark"; kind: string; label?: string; link_outdoor?: boolean; room_number?: string; block?: string; side?: "left" | "right" | "ahead" }
   | { type: "level"; delta: number; via: "elevator" | "stairs" | "escalator" | "ramp"; label?: string }
   | { type: "obstacle"; kind: string; note?: string };
 

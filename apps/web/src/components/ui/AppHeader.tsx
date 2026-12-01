@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const NAV = [["/", "Routes"], ["/plan", "Day planner"], ["/indoor", "Indoors"], ["/insights", "City insights"]] as const;
+const NAV = [["/", "Routes"], ["/plan", "Day planner"], ["/indoor", "Indoors"], ["/eyes", "Eyes"], ["/insights", "City insights"]] as const;
 
 /**
  * Shared masthead: the Baseera wordmark (with بصيرة, "insight"), the page title, and

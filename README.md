@@ -35,6 +35,8 @@ health care and social life, and today's tools quietly exclude the people who de
 | **AI day planner** (`/plan`) | Speak your day. Claude extracts the stops; Baseera computes when to *leave*, with an accessibility buffer that grows for demanding or poorly mapped routes, then speaks nudges through the glasses. |
 | **Whole day offline** | One tap stores the day's street corridor, routes, reports, indoor maps and scoring model (~240 KB gzipped). A service worker loads the app with no connection; routing and re-planning run on the phone. |
 | **Crowdsourced indoor memory** (`/indoor`) | Visitors wearing glasses walk a building; step counting + compass + voice/camera landmarks merge into a shared indoor map. Obstacles are confirmed, cleared and expire. Spoken, landmark-to-landmark guidance (clock-face directions for blind users). Venues splice into outdoor routing: one recorded lift makes a stairs-only metro platform reachable. |
+| **Eyes** (`/eyes`) | The glasses' camera sees for a blind or low-vision user. *Watch the way* scans every ~2.5 s and speaks only what changed, hazards first, as clock-face directions ("Stop. Step down at 12 o'clock, 2 metres"), with vibration for stop-level hazards. *What's ahead?* describes the scene, *Read this* reads signs and room plaques, and *Find* searches for a target ("Room 204", "the lift"), beeping faster as it comes to 12 o'clock. Fully hands-free by voice. |
+| **Room finder** (`/indoor`) | Visitors mark rooms with their number and block while walking. "Room 204, Block B" (or "B-204") then gives step-free or tactile guidance from the entrance and says which side of the corridor the door is on. Works offline (on-device port, parity-tested). Demo venue: BITS Pilani Dubai Campus. |
 | **City insights** (`/insights`) | The data turned into decisions for councils, NGOs and mappers: a friction heatmap, a **ranked fix list** (which single barrier reconnects the most street), and mapping targets. |
 
 ### Architecture
@@ -87,7 +89,7 @@ becomes walk segments. Walks from many visitors are merged: landmarks of the sam
 (visit-weighted), position drift resets at known landmarks, and edges count how many visits confirmed them.
 Obstacles decay by type-specific TTL.
 *Tested:* 13 indoor tests (merging, drift, guidance, obstacle lifecycle, security regressions such as fake
-"wormhole" lift edges), and **564/564** byte-identical guidance cases between server and device.
+"wormhole" lift edges), and **1110/1110** byte-identical guidance cases between server and device.
 
 **d) City insights (analytics → decisions).**
 *What:* connectivity analysis over the profile-passable graph. For each barrier, how many metres of path become
@@ -96,7 +98,17 @@ heatmap of friction and data coverage. Headline results: **Downtown Dubai: wheel
 walkable network, and one footbridge staircase cuts off 68.6 km. Berlin-Mitte: 98%.**
 *Tested:* 2 analytics tests on synthetic graphs with known answers (ranking order, reachability, blind profile).
 
-**Overall test suite:** 28 Python tests, 10 TypeScript tests, 564 indoor parity cases, 24 live route-parity legs,
+**e) Eyes: camera scene understanding for blind users.**
+*What:* `/api/eyes` sends one camera frame plus a mode (guard / describe / read / find) and the user's profile to a
+vision model and gets back structured hazards (clock direction, distance, urgency), transcribed signage, room/block
+numbers and the target's position. A pure, unit-tested speech policy (`lib/eyes.ts`) decides what to say: most urgent
+first, no repeats within 10 s unless a hazard gets close, and silence when nothing changed.
+*Safeguards:* frames are never stored; people are never described or identified; prompt-injection text in signs is
+transcribed, not obeyed; the same rate limits and 400 KB frame cap as `/api/vision`.
+*Tested:* 7 speech-policy and voice-command tests (`scripts/eyes.test.ts`), plus 12 room-finder parity cases and
+12 Python room tests (`tests/test_rooms.py`).
+
+**Overall test suite:** 40 Python tests, 17 TypeScript tests, 1110 indoor parity cases + 12 room-finder cases, 24 live route-parity legs,
 and **axe-core: 0 accessibility violations** on all pages (production build).
 
 ## 4. Datasets, models, libraries & APIs (credits and licenses)
@@ -155,8 +167,8 @@ Optional: `AI_GATEWAY_API_KEY` in `apps/web/.env.local` enables Claude; without 
 ```bash
 cd services/route && uv run pytest -q                         # 28 tests
 cd apps/web
-npx tsx --test scripts/itinerary.test.ts scripts/pdr.test.ts  # 10 tests
-npm run parity:indoor                                         # 564/564 indoor guidance cases
+npx tsx --test scripts/itinerary.test.ts scripts/pdr.test.ts scripts/eyes.test.ts  # 17 tests
+npm run parity:indoor                                         # 1110/1110 indoor guidance + 12 room-finder cases
 npm run parity:live                                           # 24/24 route legs vs server (needs :8000)
 ```
 
@@ -168,8 +180,9 @@ npm run parity:live                                           # 24/24 route legs
 | GET/POST | `/reports`, `/reports/{id}/clear` | Crowd obstacle reports (merge, TTL, clear votes) |
 | GET/POST | `/venues`, `/venues/{id}`, `/venues/{id}/traces` | Indoor venues and walk ingestion |
 | GET | `/venues/{id}/guide` | Spoken indoor guidance |
+| GET | `/venues/{id}/route?to_room=204 Block B&profile=` | Room finder: guidance from the entrance to a numbered room (alias `/api/indoor/{id}/route`) |
 | GET | `/cities/{id}/insights` | Heatmap, ranked fix list, survey targets |
-| POST | `/api/plan`, `/api/vision` (web) | Claude schedule parsing / camera landmarks |
+| POST | `/api/plan`, `/api/vision`, `/api/eyes` (web) | Claude schedule parsing / camera landmarks / Eyes scene understanding |
 
 ## Limits and next steps
 - Glasses camera: native Android bridge via Meta's Wearables Device Access Toolkit (the phone camera stands in today; audio already reaches the glasses over Bluetooth).
