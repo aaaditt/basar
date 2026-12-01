@@ -1,6 +1,7 @@
 # Pathwise: hackathon submission kit
 
 Everything needed to fill in the submission form and run the live demo.
+Recorded walkthrough (captioned, 2 min 10 s): [`docs/pathwise-demo.mp4`](pathwise-demo.mp4). Use it as the video upload, or as a fallback if the live demo misbehaves.
 
 ---
 

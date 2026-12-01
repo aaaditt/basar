@@ -10,6 +10,8 @@ Built and demoed on two very different cities: **Berlin-Mitte** (some of the ric
 accessibility tagging in OpenStreetMap) and **Downtown Dubai** (38 °C heat, almost no
 kerb or tactile data, metro platforms OSM only reaches by stairs).
 
+**▶ [Watch the 2-minute demo](docs/pathwise-demo.mp4)** (captioned, no audio) · [Submission kit and demo script](docs/SUBMISSION.md)
+
 ![Route Lab, Berlin: the shortest route is impassable for a wheelchair; the easiest one costs one extra minute](docs/screenshots/route-lab-berlin.png)
 
 ## What it does
