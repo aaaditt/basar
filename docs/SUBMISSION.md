@@ -101,11 +101,11 @@ guidance exactly where it matters most: inside stations and malls, and when the 
 **Before you start (5 min, while online)**
 1. `cd services/route && uv run python -m app.seed_venues` (resets obstacle timers so the warnings say "just now").
 2. `uv run python -m uvicorn app.main:app --port 8000`
-3. `cd apps/web && npm run demo`, then open http://localhost:3100.
+3. `cd apps/web && npm run demo`, then open http://localhost:3100 (landing & HUD preview) and navigate to **/routes** for the Route Lab.
 4. Open **/plan**, pick **Downtown Dubai**, press **Plan my day**, then **Save whole day offline**.
    Open **/indoor** and **/insights** once each so they're cached.
 
-**0:00 · The problem (Route Lab, Berlin)**
+**0:00 · The problem (Route Lab `/routes`, Berlin)**
 "This is the route a map app gives you from Alexanderplatz to the Altes Museum. For a
 wheelchair user it's *impassable*: a raised kerb and a flight of steps. Baseera finds one
 that costs one extra minute, and tells you why." Point at the ease score, the ledger and the
