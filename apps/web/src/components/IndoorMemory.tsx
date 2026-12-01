@@ -264,7 +264,7 @@ export default function IndoorMemory() {
   const field = "mt-1 w-full rounded-md border border-ink/40 bg-paper px-3 py-2.5 text-base text-ink";
 
   return (
-    <div className="flex min-h-dvh flex-col bg-paper text-ink lg:h-dvh lg:flex-row">
+    <div className="flex min-h-app flex-col bg-paper text-ink lg:h-app lg:flex-row">
       <aside className="flex w-full flex-col gap-6 overflow-y-auto px-5 py-5 lg:w-[470px] lg:shrink-0" aria-label="Indoor memory">
         <AppHeader title="Indoor memory">
           {offline && <span className="rounded-md bg-teal-2 px-2 py-1 text-xs font-bold text-teal">Offline · saved venues</span>}

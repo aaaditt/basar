@@ -1,30 +1,43 @@
 @import "tailwindcss";
 
 /*
- * Baseera design tokens: "editorial cartography".
- * Warm paper, deep ink, a single saffron accent; teal = passable / good, oxide = barrier.
- * Every text pairing here clears WCAG AA (most clear AAA) because the users are low-vision.
- *   ink   #16181D on paper #F3EEE4  ~15.6:1     ink-2 #4B5059 on paper ~7.3:1
- *   teal  #0B5C63 on paper ~6.9:1             oxide #9F3519 on paper ~6.2:1
- * Saffron is a FILL colour only (ink text on saffron ~9:1); never saffron text on paper.
+ * Baseera design tokens: "Gulf dusk & mashrabiya".
+ * Night-Gulf blue for the brand surfaces, cool limestone for the working app, dune gold as the
+ * one accent (route line, active states), creek teal = passable / good, oxide = barrier.
+ * Every text pairing clears WCAG AA (most clear AAA) because the users are low-vision.
+ *   ink #0E1A20 on paper #F2F4F1 ~16:1        ink-2 #44535B on paper ~7.6:1
+ *   teal #0A6466 on paper ~6.6:1              oxide #A0361A on paper ~6.1:1
+ *   limestone on gulf #0C2230 ~14:1           dune #E9A93A on gulf ~7.9:1
+ * Dune is a FILL colour on light surfaces (ink text on dune ~9:1); dune text only on gulf.
  */
 @theme inline {
   --font-sans: var(--font-atkinson), system-ui, sans-serif;
   --font-display: var(--font-fraunces), Georgia, serif;
+  --font-arabic: var(--font-ruqaa), var(--font-fraunces), serif;
 
-  --color-paper: #f3eee4;
-  --color-paper-2: #e9e2d4;   /* recessed panels, table stripes */
-  --color-paper-3: #ddd4c2;   /* pressed / hover */
-  --color-rule: #c9bfac;      /* hairlines */
-  --color-ink: #16181d;
-  --color-ink-2: #4b5059;     /* secondary text */
-  --color-saffron: #e3a23b;   /* the one accent: fills, active states, the route line */
-  --color-saffron-2: #f6dfb4; /* tinted backgrounds */
-  --color-teal: #0b5c63;      /* passable / good / verified */
-  --color-teal-2: #d5e7e6;
-  --color-oxide: #9f3519;     /* barrier / blocked / warning */
-  --color-oxide-2: #f3d9cf;
+  --color-gulf: #0c2230;      /* brand surface: bar, hero, splash */
+  --color-gulf-2: #143446;    /* raised panels on gulf */
+  --color-limestone: #f2f4f1;
+  --color-dune: #e9a93a;      /* the accent */
+
+  --color-paper: #f2f4f1;
+  --color-paper-2: #e4e9e6;   /* recessed panels, table stripes */
+  --color-paper-3: #d4dcd8;   /* pressed / hover */
+  --color-rule: #c0cbc6;      /* hairlines */
+  --color-ink: #0e1a20;
+  --color-ink-2: #44535b;     /* secondary text */
+  --color-saffron: #e9a93a;   /* = dune: fills, active states, the route line */
+  --color-saffron-2: #f8e4bd; /* tinted backgrounds */
+  --color-teal: #0a6466;      /* passable / good / verified */
+  --color-teal-2: #d3e9e7;
+  --color-oxide: #a0361a;     /* barrier / blocked / warning */
+  --color-oxide-2: #f4dbd1;
 }
+
+/* Full-height app pages sit under the 3.5rem SiteBar. */
+@utility h-app { height: calc(100dvh - 3.5rem); }
+@utility min-h-app { min-height: calc(100dvh - 3.5rem); }
+@utility no-scrollbar { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
 
 html { background: var(--color-paper); color: var(--color-ink); color-scheme: light; }
 body { font-family: var(--font-sans); }
@@ -44,7 +57,7 @@ body { font-family: var(--font-sans); }
 
 /* ------------------------------------------------------------------ intro / onboarding */
 .intro-splash {
-  position: fixed; inset: 0; z-index: 100; background: #050506; color: #f3eee4;
+  position: fixed; inset: 0; z-index: 100; background: #0c2230; color: #f2f4f1;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   transition: opacity .7s ease, transform .75s cubic-bezier(.7,0,.3,1);
 }
@@ -53,22 +66,22 @@ body { font-family: var(--font-sans); }
 .intro-mark { width: min(78vw, 620px); height: auto; overflow: visible; }
 .intro-ar {
   font-family: var(--font-ruqaa), var(--font-display), serif; font-size: 190px;
-  fill: transparent; stroke: #e3a23b; stroke-width: 1.6px; stroke-linejoin: round;
+  fill: transparent; stroke: #e9a93a; stroke-width: 1.6px; stroke-linejoin: round;
   stroke-dasharray: 1600; stroke-dashoffset: 1600;
   animation: intro-draw 2.1s cubic-bezier(.45,.05,.3,1) .25s forwards, intro-fill .9s ease 1.95s forwards;
 }
 .intro-word, .intro-tag { opacity: 0; transform: translateY(10px); }
 .intro-word { font-family: var(--font-display); font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 600; letter-spacing: .02em; margin-top: -.6rem;
   animation: intro-rise .7s ease 2.35s forwards; }
-.intro-tag { margin-top: .5rem; font-size: 1rem; color: #b9b2a5; letter-spacing: .04em;
+.intro-tag { margin-top: .5rem; font-size: 1rem; color: #9fb3bd; letter-spacing: .04em;
   animation: intro-rise .7s ease 2.7s forwards; }
-.intro-skip { position: absolute; bottom: 2rem; right: 2rem; color: #b9b2a5; font-size: .9rem; text-decoration: underline; text-underline-offset: 4px; }
-.intro-skip:hover { color: #f3eee4; }
+.intro-skip { position: absolute; bottom: 2rem; right: 2rem; color: #9fb3bd; font-size: .9rem; text-decoration: underline; text-underline-offset: 4px; }
+.intro-skip:hover { color: #f2f4f1; }
 @keyframes intro-draw { to { stroke-dashoffset: 0; } }
-@keyframes intro-fill { to { fill: #e3a23b; stroke-width: 0; } }
+@keyframes intro-fill { to { fill: #e9a93a; stroke-width: 0; } }
 @keyframes intro-rise { to { opacity: 1; transform: none; } }
 
-.intro-scrim { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(22,24,29,.55); animation: intro-fade .4s ease; }
+.intro-scrim { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(12,34,48,.6); animation: intro-fade .4s ease; }
 .intro-card { animation: intro-card .5s cubic-bezier(.2,.8,.2,1); }
 .intro-glyph { stroke-dasharray: 160; stroke-dashoffset: 160; animation: intro-draw 1.1s ease .1s forwards; }
 @keyframes intro-fade { from { opacity: 0; } }
@@ -83,3 +96,20 @@ body { font-family: var(--font-sans); }
   .intro-ar { stroke-dashoffset: 0; fill: #e3a23b; }
   .intro-word, .intro-tag, .intro-glyph { opacity: 1; transform: none; stroke-dashoffset: 0; }
 }
+
+/* ------------------------------------------------------------------ brand motion */
+/* Logo strokes draw once (pathLength=100 on each stroke). */
+.logo-draw path { stroke-dasharray: 100; stroke-dashoffset: 100; animation: logo-draw 1.4s cubic-bezier(.6,0,.2,1) forwards; }
+.logo-draw path:nth-child(2) { animation-delay: .25s; }
+.logo-draw path:nth-child(3) { animation-delay: .6s; }
+.logo-draw circle { transform-origin: 50px 50px; transform: scale(0); animation: logo-pupil .5s cubic-bezier(.3,1.6,.5,1) 1.2s forwards; }
+@keyframes logo-draw { to { stroke-dashoffset: 0; } }
+@keyframes logo-pupil { to { transform: scale(1); } }
+
+/* Hero: the mashrabiya lattice resolves out of the dusk, the one orchestrated moment on the page. */
+.lattice-tile { opacity: 0; animation: lattice-in 1.6s ease forwards; }
+@keyframes lattice-in { to { opacity: 1; } }
+.hero-line { opacity: 0; transform: translateY(18px); animation: hero-line .9s cubic-bezier(.2,.8,.2,1) forwards; }
+@keyframes hero-line { to { opacity: 1; transform: none; } }
+.glasses-frame { opacity: 0; transform: translateY(24px) rotate(1.5deg); animation: glasses-in 1.1s cubic-bezier(.2,.8,.2,1) .7s forwards; }
+@keyframes glasses-in { to { opacity: 1; transform: none; } }

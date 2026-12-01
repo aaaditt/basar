@@ -73,7 +73,7 @@ export default function Insights() {
   const profileLabel = PROFILES.find(([p]) => p === profile)?.[1].toLowerCase();
 
   return (
-    <div className="flex h-dvh flex-col bg-paper text-ink lg:flex-row">
+    <div className="flex h-app flex-col bg-paper text-ink lg:flex-row">
       <aside className="flex w-full flex-col gap-7 overflow-y-auto border-rule px-5 pb-10 pt-5 lg:w-[480px] lg:shrink-0 lg:border-r" aria-label="City accessibility insights">
         <AppHeader title="City insights">
           <span className="eyebrow hidden sm:inline">Civic data report</span>

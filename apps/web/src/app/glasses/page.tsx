@@ -6,9 +6,9 @@ export const metadata = { title: "Glasses view · Baseera" };
 
 export default function GlassesPage() {
   return (
-    <div className="min-h-screen">
-      <AppHeader title="Glasses view" />
-      <main className="mx-auto grid max-w-5xl gap-8 px-4 py-6 lg:grid-cols-[1fr_300px] lg:items-start">
+    <div className="min-h-app bg-paper px-5 py-6">
+      <div className="mx-auto max-w-5xl"><AppHeader title="Glasses view" /></div>
+      <main className="mx-auto grid max-w-5xl gap-8 py-6 lg:grid-cols-[1fr_300px] lg:items-start">
         <GlassesHud timeline={GLASSES_DEMO} />
         <aside className="space-y-3 text-sm text-ink-2">
           <p className="eyebrow">What the wearer gets</p>

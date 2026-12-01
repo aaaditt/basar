@@ -154,7 +154,7 @@ export default function Eyes() {
   const room = roomPhrase(last?.room ?? null);
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-5 bg-paper px-5 py-5 text-ink">
+    <div className="mx-auto flex min-h-app max-w-3xl flex-col gap-5 bg-paper px-5 py-5 text-ink">
       <AppHeader title="Eyes">
         {cameraOn && <span className="rounded-md bg-oxide-2 px-2 py-1 text-xs font-bold text-oxide" role="status">● Camera on · frames not stored</span>}
       </AppHeader>

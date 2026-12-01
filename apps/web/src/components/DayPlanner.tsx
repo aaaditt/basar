@@ -186,7 +186,7 @@ export default function DayPlanner() {
   const easeWord = (s: number) => s >= 85 ? "easy" : s >= 65 ? "fair" : "hard";
 
   return (
-    <div className="flex h-dvh flex-col bg-paper text-ink lg:flex-row">
+    <div className="flex h-app flex-col bg-paper text-ink lg:flex-row">
       <aside className="flex w-full flex-col gap-6 overflow-y-auto border-rule px-5 py-5 lg:w-[470px] lg:shrink-0 lg:border-r" aria-label="Day planner">
         <AppHeader title="Plan your day" />
 
